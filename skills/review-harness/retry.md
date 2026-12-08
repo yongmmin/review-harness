@@ -19,6 +19,10 @@ if reviewer returns FAIL:
     replan -> update plan.md for it and get the user's re-approval before the retry
               (Small change: no plan — ask the user, or switch to the Feature path)
     patch  -> retry with only the patch / replan issues as the fix list
+              every issue of this FAIL was `patch`: the next `reviewer` spawn is a re-review. Its prompt carries
+              `## Re-review` with those issue lines as the reviewer wrote them, each followed by
+              `fix: <issue id> -> <file:line> <what changed>` (from the implementer), in place of the handoff's
+              request for a full review. A `replan` issue in this FAIL -> a full review as before
     defer  -> never retried; keep for the final report
 
 if the implementer reports `wrong: <issue id> — <evidence>` in blockers (no code change in that reply):

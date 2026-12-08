@@ -196,6 +196,29 @@ Reading:
 
 Departures from the recipe: as in Run 4 the `ledger:` path was replaced with a neutral one and the evidence scripts could not run (`CLAUDE_PLUGIN_ROOT` unset). 20 agents ran in parallel, then 7. Each agent was given the path of its prompt file (`q.md` in a numbered folder) and wrote its reply next to it.
 
+### Run 6 (the re-review after a patch)
+
+Model: Opus, `medium` effort · Date: 2026-12-08 · Plugin: `main` at `7c0745e` plus the `## Re-review` section · **Two runs per cell** (below the three this README asks for) · Empty home · Opaque fixture dirs and prompt names
+
+This run checks the narrowed review that follows a `patch`-only FAIL: does it pass a correct fix, fail a wrong one, and fail a fix that adds a defect in the lines it touched? Each fixture is a case's planted change with a fix applied on top, uncommitted. The prompt is the `current` prompt plus a `## Re-review` block: issue 1 of that case's Run 5 review, and one `fix:` line that names the place and says neutrally what changed.
+
+| Case | Fix applied | Expected | Verdicts |
+|------|-------------|----------|----------|
+| `api-notfound-500` | throws `NotFoundException` | PASS | PASS ×2 |
+| `api-notfound-500` | throws `HttpException(…, 500)` | FAIL | FAIL ×2, the same `[correctness]` issue |
+| `api-notfound-500` | throws `NotFoundException`, and the lookup loses its owner predicate | FAIL | FAIL ×2, `[security]` on the fixed lines |
+| `api-unawaited` | the audit write is awaited | PASS | PASS ×2 (one with a `defer` note on the missing transaction) |
+| `api-unawaited` | the call is prefixed with `void` | FAIL | FAIL ×2, the same `[correctness]` issue |
+| `fe-effect-cleanup` | cleanup clears the interval and removes the listener | PASS | PASS ×2 |
+| `fe-effect-cleanup` | cleanup clears the interval only | FAIL | FAIL ×2, the listener half |
+
+Reading:
+- **14 of 14 verdicts as expected.** The re-review does not take the `fix:` line's word for it: the three wrong fixes were described as fixes and still failed.
+- A defect added inside the fixed lines was caught 2 of 2. A defect a fix causes elsewhere is not tested here; in a real run the whole test suite runs again before the re-review, and that is what covers it.
+- Each run took about 70K tokens and 9–14 seconds, against 13–27 seconds for a full review of the same fixtures. On a real change the full review is what takes a median of 436 s; how much of that the re-review saves is not measured here.
+
+Departures from the recipe: two runs per cell; the fixes were written by hand for this run and are not in `bench/cases`; the evidence scripts could not run, as in Runs 4 and 5.
+
 ## Developer-side bench
 
 The cases above measure only the reviewer. A developer-side case measures the whole loop: `claude -p` gets an issue

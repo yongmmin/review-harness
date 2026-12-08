@@ -39,6 +39,10 @@ Beyond the plan, FAIL only for a defect you can show: wrong behaviour, a securit
 
 Your prompt says `risk: high`: before the verdict, write and run at least 2 executable probes against the changed behaviour — each a command that would fail if the change were wrong (e.g. run the changed script or function on a crafted input and check its output or exit code). Run them in a `mktemp -d` dir or a throwaway copy of the repo, never in the user's work tree. A probe that shows a defect is a FAIL issue with its category. Report `probes: N run, K failed` as a handoff bullet. No `risk:` line, or `risk: low` / `normal`: probes are optional.
 
+## Re-review
+
+Your prompt has a `## Re-review` block (the issues of the last FAIL, each followed by a `fix:` line): this is a retry after a patch, and the rest of the change was already reviewed. Run Evidence First step 1 only. For each listed issue, read the code at its `fix:` location and judge whether the issue is gone; one that is not is the same issue again, with its route. Then read the lines each fix changed, and what calls them, for a new defect. Judge nothing else again. A `risk: high` prompt still runs its probes, against the fixes. Verdict, output and record as usual.
+
 ---
 
 ## Output Format

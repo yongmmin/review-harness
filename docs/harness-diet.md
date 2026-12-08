@@ -120,7 +120,7 @@ Largest expected effect first. Each becomes a step entry when its PR opens.
 
 1. Main session implements by default; `developer` and `plan.md` only when `risk-tier.sh` says `high`. Step 1 did the `developer` half.
 2. Reviewer at `opus` / `medium` for `normal` risk; `fable` / `high` and executed probes only for `high`. Done in step 2.
-5. What a FAIL costs: a full second review (and a third) after each fix. Needs first: are the FAILs real defects?
+5. What a FAIL costs: a full second review (and a third) after each fix. Step 3 narrowed the second review. Still open: are the FAILs real defects?
 6. A lighter arm for `bench/dev-run.sh` (rules and gates, no forced steps), and the 4 planned `cases-dev` cases, so a step can be checked on outcomes before it merges. Needs the user's `CLAUDE_CODE_OAUTH_TOKEN`.
 3. One prompt line for the implementer: run the `Done when` check and paste its result before review.
 4. Untouched: `commit-gate.sh`, `static-gates.sh`, `run-state.sh`, `test-runner`.
@@ -166,3 +166,19 @@ Largest expected effect first. Each becomes a step entry when its PR opens.
   would mean the cheaper reviewer misses more, not that the code got better.
 - Decision: kept. Revert to the frontmatter for `normal` if real runs show commits passing review with defects
   the user finds later.
+
+### Step 3 — a re-review after a patch instead of a second full review (2026-12-08)
+
+- What it cuts: automatic repetition. 31 of 53 runs had a reviewer FAIL, and every retry ran the whole review
+  again: about 12 more minutes per retry (31.0 → 43.4 → 77.8 minutes for 0, 1 and 2 retries).
+- Hypothesis: after a FAIL whose issues were all `patch`, checking that each issue is gone and reading the fixed
+  lines is enough, because the rest of the change was reviewed and the whole test suite runs again anyway.
+- Check before merge: `bench/README.md` → Run 6. 7 cells, 2 runs each: correct fixes passed 6 of 6, wrong fixes
+  failed 6 of 6, a fix that added a defect in its own lines failed 2 of 2.
+- Change: `agents/reviewer.md` → `## Re-review`; `skills/review-harness/retry.md`. A `replan` issue still brings
+  a full review, and `static-gates.sh` still runs in a re-review.
+- What the check does not show: a defect a fix causes outside the lines it touched (left to the tests), and how
+  much wall time a re-review saves on a real change.
+- After: wall time of runs with 1 retry against the baseline's 43.4 minutes, and reviewer active time per spawn
+  in those runs.
+- Decision: kept.
