@@ -1,17 +1,22 @@
 # Skills and Agents details
 
-Detailed description moved out of the [README](../README.md). The reference documents at runtime are each `skills/*/SKILL.md`, the situational files next to `skills/review-harness/SKILL.md`, and `agents/*.md`.
+Detailed description moved out of the [README](../README.md). The reference documents at runtime are each `skills/*/SKILL.md` and `agents/reviewer.md`.
 
 ## `/review-harness` flow
 
-1. **Unfinished Run Gate** — a run left open in this work tree is shown first: `Resume` or `Start new`. The rtk mode needs no question: `standard` when the `rtk` binary is installed, else `off`; an inline `--rtk=<mode>`, `REVIEW_HARNESS_RTK` or `/rtk-toggle` overrides it (off/standard/aggressive/git-only)
-2. **Active Repo Gate** — `hooks/detect-repo.sh` matches cwd → repo. If there is no registry (`~/.review-harness/knowledge/<org>/repos.md`) it proceeds with the generic rules; for code work in a repo that is not registered (or with no registry at all) it offers `/register-repo` once per work tree; choosing to continue records `register-declined` in the state dir so it is not asked again
-3. **Intent** — `review`, `bugfix`, `refactor` or `feature`. When what to change or where is unclear, up to 2 questions before planning. The organisation overlay can add items
-4. **Plan Gate** — writes `plan.md` to `~/.review-harness/state/<repo-id>/`, reports the full path, and waits for user approval (skipped on the Small change path)
-5. **Workflow execution** — a different chain per intent (feature/bugfix/refactor/review) or the Small change path. A bugfix reproduces the failure and records its cause before any fix, and never takes the Small change path. UI work is handled as feature
-6. **`[DONE]`** — automatic up to git-commit; after that it is in the user's hands
+`skills/review-harness/SKILL.md` is a block of 11 rules the session follows itself; there is no orchestration layer and no sibling file. The rtk mode needs no question: `standard` when the `rtk` binary is installed, else `off`; `/rtk-toggle` changes it.
 
-The core `skills/review-harness/SKILL.md` keeps the gates, routing, agent spawning, handoff schema, run state and review gate. Each part only one path needs sits in a sibling file the core names in a `→ read` line, read only on that path: `register-offer.md` (step 2), `api-spec.md` (step 4: an API whose shape is unknown, or a pasted `## Contract` block), `plan-gate.md` (step 4: plan template and its rules), `small-change.md`, `direct.md`, `bugfix.md` and `retry.md` (step 5: Small change, a Feature the main session implements, Bugfix, retries after a failure).
+1. **Unfinished run** — a run left open in this work tree is shown first: `Resume` or `Start new`
+2. **Ask first** — up to 2 questions when what or where is unclear; an unknown API shape is asked for, never guessed
+3. **Review only** — a diff to judge: the reviewer's verdict is the output
+4. **Bug** — reproduce and find the `file:line` cause before any fix
+5. **Change card** — `<state dir>/plan.md` with `Why`, `Changes`, `Unchanged`, `Assumptions`, `Done when` (a bug adds `Cause` and `Regression test`; a change another repo uses adds `Contract`). Approval is asked as its own last question. A change of at most 3 files with no new public interface, not a bug, goes on without waiting
+6. **Start** — `run-state.sh start`, then `run-state.sh tests run` to see what already fails
+7. **Implement** — developer rules (`extract-constraints.sh developer`), repo rules (`repo-rules.sh`), test first, `static-gates.sh`, `tests run` until it passes
+8. **Review** — `risk-tier.sh`, then the `reviewer` agent (`opus`/`medium` below `high`)
+9. **FAIL** — `patch` issues: fix and re-review the fixes only; `replan`: new card and approval; 3 FAILs stop the run
+10. **Commit** — `/git-commit`, then `run-state.sh done`; branch, push and PR stay with the user
+11. **Lessons** — offer `/save-knowledge`, written as the command or check to run next time
 
 ## 10 Skills
 
@@ -19,7 +24,7 @@ The entry point + auxiliary commands. All can be called as `/<skill-name>`. Ever
 
 ### Entry point (1)
 
-- **`/review-harness`** — the single public entry point. Unfinished Run Gate → Active Repo Gate → Intent → Plan Gate → workflow execution
+- **`/review-harness`** — the single public entry point: the rule block above
 
 ### Context / knowledge (3)
 
@@ -93,13 +98,10 @@ https://github.com/<owner>/<repo>/compare/main...feat/user-login-form?expand=1&t
 - Push the branch first if you haven't: git push -u origin feat/user-login-form
 ```
 
-## 4 Agents
-
-Uses a model alias per role — `fable`/`opus` (YAML frontmatter `model:` + `effort:` + `color:`, including tool scoping). Each agent receives only the `constraints.md` and `profiles/<name>.md` sections it needs (the full files are not passed). Skills pass the output of `detect-profile.sh` — the profiles that match the changed files (developer / refactor-architect: the plan's Affected Files; reviewer: the review target) — and an empty selection loads no stack rules. If an organisation overlay (`~/.review-harness/org/agents/<agent>.md`, `#org` in `~/.review-harness/org/constraints.md`) exists, it is appended to the `hooks/extract-constraints.sh` output and passed along.
+## 1 Agent
 
 | Agent | Role |
 |---|---|
-| **developer** | TDD RED→GREEN implementation + API integration (handles types → hook/service → UI states inline). Follows the `Reuse` item of `plan.md` |
-| **reviewer** | Judges the change against the plan, the repo's own rules and three evidence scripts (static gates, change context, repo rules). The single quality gate before commit. FAILs if `Reuse` in `plan.md` is empty, `[goal]` when a `Done When` item is unmet or new code is a stub or never called, `[scope]` for an `Out of Scope` edit, `[contract]` when a file in `Callers/Consumers` is neither changed nor marked `no change needed`, or a `breaking` `## Contract` lists no consumers or leaves a consumer repo with hits unaddressed. Every issue carries `route: patch \| replan \| defer`; `defer` is never a FAIL reason |
-| **test-runner** | Records a baseline of already-failing tests before developer, then runs tests (only new failures count), the `Done When` command checks and one whole-project check (`check_cmd` or `tsc --noEmit`), and records the result in `run-state.json`. No fake PASS in repos without tests configured (`no_tests_configured`) |
-| **refactor-architect** | Detects pattern duplication + proposes extractions (writes `plan.md` only) |
+| **reviewer** | Judges the change against the change card, the repo's own rules and three evidence scripts (static gates, change context, repo rules). The single quality gate before commit; records its verdict with `run-state.sh verdict`. After a `patch`-only FAIL it re-reviews the fixes only |
+
+`model: fable`, `effort: high` in its frontmatter; `/review-harness` and `/code-review` spawn it with `opus` / `medium` unless `risk-tier.sh` says `high`. It receives the `extract-constraints.sh reviewer` output (its `constraints.md` and profile sections, the organisation overlay and the `ledger:` path).

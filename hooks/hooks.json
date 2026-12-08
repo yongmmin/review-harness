@@ -47,7 +47,7 @@
     ],
     "SubagentStart": [
       {
-        "matcher": "^(review-harness:)?(developer|test-runner|reviewer|refactor-architect)$",
+        "matcher": "^(review-harness:)?(reviewer)$",
         "hooks": [
           {
             "type": "command",
@@ -59,7 +59,7 @@
     ],
     "SubagentStop": [
       {
-        "matcher": "^(review-harness:)?(developer|test-runner|reviewer|refactor-architect)$",
+        "matcher": "^(review-harness:)?(reviewer)$",
         "hooks": [
           {
             "type": "command",

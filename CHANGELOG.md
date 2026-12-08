@@ -4,6 +4,15 @@ This plugin is a rebuild that carries over the Harness Engineering principles of
 
 ### Unreleased
 
+**Diet step 4: lean flow — one rule block, one agent, tests the plugin runs itself**
+
+- `skills/review-harness/SKILL.md` is now 11 numbered rules (about 7 KB) that the session follows itself: ask first, a short change card (`Why`, `Changes`, `Unchanged`, `Assumptions`, `Done when`; `Cause` and `Regression test` for a bug; `Contract` when another repo uses what changes) approved as its own question, test first, static gates, one reviewer, a re-review of the fixes after a `patch` FAIL, commit through the gate
+- Removed: `agents/developer.md`, `agents/test-runner.md`, `agents/refactor-architect.md` and the sibling files `plan-gate.md`, `direct.md`, `small-change.md`, `bugfix.md`, `retry.md`, `api-spec.md`, `register-offer.md`; the test baseline file, the attempts file, the Design Check, the expected-time line, the automatic `/search-knowledge` call and the register offer. `reviewer` is the only agent
+- `run-state.sh tests run`: runs the repo's test command (`detect-test-cmd.sh`) from the repo root, prints the last 40 lines and the log path, and records pass or fail from the exit code. `tests pass` and `tests none` are refused: neither can be recorded on the model's word. The command is looked up in the current directory first, then the repo root, and runs with `CI=1` and no stdin. `check` now blocks any run but a review-only one that has no test record
+- `agents/reviewer.md` → `## The Card Is the Contract` reads the card's sections; the Reuse and Callers/Consumers gates of the old plan are gone, the contract check on changed symbols (`review-context.sh`) stays
+- Knowledge is kept: profiles, `#code-rules`, the failure-pattern ledger and the organisation overlay reach the session through `extract-constraints.sh developer` before the first edit, and the reviewer as before; `/search-knowledge` and `/save-knowledge` stay as commands
+- `hooks/hooks.json`: `agent-usage.sh` matches `reviewer` only
+
 **Diet step 3: a re-review after a patch**
 
 - `agents/reviewer.md` → new `## Re-review`, and `skills/review-harness/retry.md`: after a FAIL whose issues were all `patch`, the next `reviewer` spawn gets a `## Re-review` block (the issue lines and one `fix:` line each) and judges only whether each issue is gone and whether the fixed lines hold a new defect. It still runs `static-gates.sh`; `test-runner` still runs the whole suite before it. A `replan` issue brings a full review as before

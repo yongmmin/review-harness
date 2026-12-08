@@ -209,7 +209,7 @@ printf '%s\n%s\n' "$BLOCKS" "$REPO_FACTS" | awk -v home="$RH_HOME/" -v plugin="$
 
 # budget: the warn line of extract-constraints.sh per agent; the non-profile part it measures is the same for every
 # profile, so one run without a profile is enough.
-for agent in developer reviewer test-runner refactor-architect; do
+for agent in developer reviewer; do
   err=$(bash "$PLUGIN_DIR/hooks/extract-constraints.sh" "$agent" 2>&1 >/dev/null) || die "extract-constraints.sh $agent failed"
   line=$(printf '%s\n' "$err" | sed -n 's/^\[token-budget\]\[warn\] extract-constraints [^:]*: \([0-9]*\) bytes (~\([0-9]*\) tokens) exceeds \([0-9]*\).*/\1 bytes (~\2 tokens), over the \3 budget (non-profile part)/p')
   [ -z "$line" ] || echo "budget $agent — extract-constraints: $line"
