@@ -130,7 +130,8 @@ Requests can be written in any language. Output compression: rtk is on by defaul
 ## Workflow
 
 ```
-Feature        search-knowledge? → test-runner (baseline) → developer → test-runner → reviewer → git-commit → DONE
+Feature        search-knowledge? → test-runner (baseline) → main session implements → test-runner → reviewer → git-commit → DONE
+               (high risk: `developer` implements instead of the main session)
 
 Small change   main session edits directly → test-runner → reviewer → git-commit → DONE
 
@@ -145,6 +146,7 @@ Review         reviewer
 
 - `?` marks a step that is skipped when not needed. UI work is handled as Feature.
 - **Small change** is a change that touches at most 3 files, at most 1 of them a new test file, and creates no new component, hook, store, endpoint or socket event. It skips writing `plan.md` and waiting for approval. A bug fix never takes this path. It also has no test baseline, so a test that already failed before the edit blocks the commit; you are told which, and you may override.
+- **Feature**: after you approve the plan, the main session implements it under the developer's rules. Only a plan `risk-tier.sh` scores `high` (auth, payment, concurrency or parser paths, migrations, hooks, CI workflows, 10 or more files) goes to the `developer` agent. Why: [docs/harness-diet.md](docs/harness-diet.md), step 1.
 - **Bugfix** is any request that describes a failure. Nothing is fixed until the failure is reproduced (a failing test, or a command and its output) and traced to a `file:line` cause; if it cannot be reproduced, it asks you for the symptom and environment. A fix of at most 2 files skips the approval wait but shows you the cause and the regression test first. The reviewer FAILs a fix with no regression test (and no stated reason none is possible) or with changes the cause does not explain.
 - Everything else writes `plan.md` and runs after you approve it. The plan's `Reuse` line (what is reused, or one concrete reason for building something new) cannot be empty; the reviewer FAILs an empty one. The plan also lists `Done When` (2–5 observable outcomes, each with the test, command or manual step that checks it) and `Out of Scope`; the reviewer FAILs an unmet outcome, a TODO or stub left in new code, a new export nothing calls, or an edit outside scope. Before approval the plan also names, from a search of the code, every file that uses a changed export, route or event (`Callers/Consumers`), one neighbouring file to imitate (`Pattern`) and the tests that cover the area (`Tests`); the reviewer FAILs a listed caller that is neither changed nor marked `no change needed`. A plan touching more than 6 files is split into ordered tasks, each with its own tests, and a refactor of untested code starts with characterization tests unless you waive them. A Small change states one `Done when:` line instead.
 - The baseline run records tests that already fail before the change; afterwards only new failures count, and you are told in one line if there were any. After the tests, test-runner also runs the repo's `check_cmd` (or `tsc --noEmit` when there is a `tsconfig.json`) once and reports it.
@@ -169,7 +171,7 @@ The model is the `model:` value in each `agents/*.md` frontmatter.
 
 The review is matched to the change: before each reviewer spawn, `hooks/risk-tier.sh` scores it `low`, `normal` or `high`. A `low` change (docs or tests only, or at most 2 files with at most 30 added lines, no dependency file such as a lockfile, and no risky path or code word; words in `*.md`/`*.mdx`/`*.rst`/`*.txt` docs do not count) is reviewed with `opus` at `medium` effort; a `high` change (auth, payment, migrations, concurrency, parsers, hooks/CI/gates, or 10+ files) makes the reviewer write and run at least 2 executable probes in a temp dir.
 
-The developer is matched to the plan the same way: before each developer spawn, `hooks/risk-tier.sh --paths <plan Affected Files>` scores the planned paths alone. A `low` plan (at most 3 paths, no risky path, no dependency file) spawns the developer at `medium` effort; `normal`, `high` and bugfix plans keep the frontmatter effort.
+Who implements is decided the same way: once a plan is approved, `hooks/risk-tier.sh --paths <plan Affected Files>` scores the planned paths alone. A feature plan goes to the developer only when it scores `high`; otherwise the main session implements it. A `low` refactor plan (at most 3 paths, no risky path, no dependency file) spawns the developer at `medium` effort; other refactor plans and every bugfix plan keep the frontmatter effort.
 
 ## Rules you need to know
 

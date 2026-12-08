@@ -85,11 +85,30 @@ Reading:
 
 Largest expected effect first. Each becomes a step entry when its PR opens.
 
-1. Main session implements by default; `developer` and `plan.md` only when `risk-tier.sh` says `high`.
+1. Main session implements by default; `developer` and `plan.md` only when `risk-tier.sh` says `high`. Step 1 did the `developer` half.
 2. Reviewer at `opus` / `medium` for `normal` risk; `fable` / `high` and executed probes only for `high`.
 3. One prompt line for the implementer: run the `Done when` check and paste its result before review.
 4. Untouched: `commit-gate.sh`, `static-gates.sh`, `run-state.sh`, `test-runner`.
 
 ## Steps
 
-None yet.
+### Step 1 — the main session implements a feature instead of `developer` (2026-12-08)
+
+- Hypothesis: with the plan, the developer's rules and the static-gates self-check in the main session, a feature
+  that is not high risk reaches the same reviewer verdicts without a second agent re-reading the code the plan
+  was written from. Expected: feature wall time down by a good part of the developer's 621 s; first-review PASS
+  not lower than 39%.
+- Change: `skills/review-harness/SKILL.md` (the `Implementer` rule and the Feature section), new
+  `skills/review-harness/direct.md`. `developer` still implements a feature `risk-tier.sh --paths` scores `high`,
+  every bugfix and every refactor.
+- Narrower than candidate 1: `plan.md` and the approval wait stay. Dropping them is a second variable and gets its
+  own step.
+- Before / after: not measured yet. After = feature runs started after this PR's merge that have no `developer`
+  entry in their agents, against the baseline's 38 feature runs.
+- Confounders: the main session's tokens are not in the run log, so "tokens per run" will fall by the developer's
+  whole share whether or not the work got cheaper; read wall time, the first-review PASS rate and the bench's
+  `cost_usd` instead. The main session may run a costlier model than the developer's `opus`. High-risk plans stay
+  with `developer`, so the two groups differ in task mix. A run whose agent telemetry failed has no agents at all: count a run as
+  "after" only when it has agents and none is `developer`. The time estimate shown at plan approval pools the old
+  feature runs and overstates the new path until enough new runs exist.
+- Decision: kept, pending the measurement.

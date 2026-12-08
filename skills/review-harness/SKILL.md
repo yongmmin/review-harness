@@ -44,8 +44,8 @@ Anything printed above is organisation-specific and is part of this skill; where
 
 - This file is the canonical runtime workflow; `README.md` is documentation only
 - Questions, option labels and report text in this skill are written in English. Present them in the user's language
-- `review-harness` implements directly only on the Small change path below. Every other workflow goes through the specialist agents: `developer`, `test-runner`, `reviewer`, `refactor-architect`
-- In orchestration mode, Write/Edit limited to `plan.md`, `attempts.md` and the `register-declined` flag in the state dir, and the failure-pattern ledger (Small change path excepted)
+- `review-harness` implements directly on the Small change path and on a Feature whose risk is not `high` (Workflow Selection → Feature). Every other workflow goes through the specialist agents: `developer`, `test-runner`, `reviewer`, `refactor-architect`
+- When a specialist implements, Write/Edit limited to `plan.md`, `attempts.md` and the `register-declined` flag in the state dir, and the failure-pattern ledger
 - Run `git`, `grep`/`find` and test commands via `bash "${CLAUDE_PLUGIN_ROOT}/hooks/rtk-wrap.sh" <cmd> [args...]`. The request carries `--rtk=<off|standard|aggressive|git-only>` or `--no-rtk` → persist it first with `bash "${CLAUDE_PLUGIN_ROOT}/hooks/rtk-wrap.sh" --set <mode>` (use `off` for `--no-rtk`; reject any other mode with a one-line error); otherwise the injected mode applies and nothing is asked
 - Files read through a `→ read` pointer below are read raw: replace the `CLAUDE_PLUGIN_ROOT` variable in them with the plugin root named in Session Context.
 
@@ -94,7 +94,7 @@ The change calls an API whose request/response shape you do not have, or the req
 
 Spawn specialists with the `Agent` tool. When installed as a plugin, the `subagent_type` is namespaced: `review-harness:developer`, `review-harness:reviewer`, etc. If the namespaced type is not listed (legacy `.claude/agents/` copy), fall back to the bare name. Never re-implement an agent's role inline because the type was not found — report it.
 
-**Developer effort**: before each `developer` spawn, run `bash "${CLAUDE_PLUGIN_ROOT}/hooks/risk-tier.sh" --paths <plan Affected Files>`. `low` → spawn `developer` with `effort: "medium"`; `normal`, `high` or a script failure → no override. A `bugfix` plan never gets this override (root-cause work).
+**Implementer**: once the plan is approved, run `bash "${CLAUDE_PLUGIN_ROOT}/hooks/risk-tier.sh" --paths <plan Affected Files>`. A `feature` plan: `high` or a script failure → spawn `developer`; `low` or `normal` → the main session implements (Workflow Selection → Feature). A `refactor` plan: `low` → spawn `developer` with `effort: "medium"`, otherwise no override. A `bugfix` plan always spawns `developer` with no override (root-cause work).
 
 **Risk tier**: before each `reviewer` spawn, run `bash "${CLAUDE_PLUGIN_ROOT}/hooks/risk-tier.sh" [base]` (the base only when the change is committed) and put its output in the reviewer prompt as `risk: <tier>` plus its `reason:` lines; the script fails → `risk: normal`. `low` → spawn `reviewer` with `model: "opus"` and `effort: "medium"`; `normal` and `high` → no override (`high`: the reviewer runs probes).
 
@@ -146,7 +146,7 @@ with `<workflow>` = `small-change | feature | bugfix | refactor | review` and th
 
 **Review gate**: `git-commit` proceeds only when `run-state.sh check` passes; the `commit-gate.sh` PreToolUse hook denies `git commit` on the same check. The state file decides, never your memory of the conversation, and a FAIL's fix list feeds the retry loop.
 
-**Test baseline** (`feature`, `bugfix`, `refactor`): before `developer`, spawn `test-runner` with `mode: baseline`. It writes the already-failing tests to `<state dir>/baseline.txt`, and later runs count only new failures. If it lists any, tell the user in one line: `N tests already fail before this change: <ids> — they do not count against it.` Then `run-state.sh step baseline` (also on `no_tests_configured`). A bugfix's regression test appears there only if it already exists.
+**Test baseline** (`feature`, `bugfix`, `refactor`): before the implementation step, spawn `test-runner` with `mode: baseline`. It writes the already-failing tests to `<state dir>/baseline.txt`, and later runs count only new failures. If it lists any, tell the user in one line: `N tests already fail before this change: <ids> — they do not count against it.` Then `run-state.sh step baseline` (also on `no_tests_configured`). A bugfix's regression test appears there only if it already exists.
 
 **No tests** (`test-runner` reports `no_tests_configured`): after reviewer PASS, show the user the `Done When` manual steps (Small change: the `Done when:` check) with the test-runner's command results, and ask with `AskUserQuestion`: `Checked — commit` | `Not yet`. Record `run-state.sh tests manual-confirmed` only after the user explicitly says yes; otherwise stop before `git-commit`.
 
@@ -162,6 +162,8 @@ Use this path when ALL hold:
 All three hold → read `${CLAUDE_PLUGIN_ROOT}/skills/review-harness/small-change.md` before `run-state.sh start` or any Small change step
 
 ### Feature
+
+The Implementer rule (Agent Spawning) says the main session implements → read `${CLAUDE_PLUGIN_ROOT}/skills/review-harness/direct.md` before `run-state.sh start` or any Feature step, and again on `Resume` of a run with an `implement` step. Otherwise:
 
 ```
 search-knowledge? -> test-runner (baseline) -> developer
@@ -193,7 +195,7 @@ reviewer -> run-state.sh done
 
 ## Harness Loop
 
-Use retry loop for `feature`, `bugfix` and `refactor` implementation steps (Small change: the main session is the implementer).
+Use retry loop for `feature`, `bugfix` and `refactor` implementation steps (Small change, and a Feature the main session implements: the main session is the implementer).
 
 Tests fail, `reviewer` returns FAIL, `developer` reports an issue as `wrong:`, or `run-state.sh` prints `LIMIT REACHED` → read `${CLAUDE_PLUGIN_ROOT}/skills/review-harness/retry.md` before the retry or the stop report
 

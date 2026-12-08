@@ -4,6 +4,12 @@ This plugin is a rebuild that carries over the Harness Engineering principles of
 
 ### Unreleased
 
+**Diet step 1: the main session implements a feature**
+
+- `skills/review-harness/SKILL.md` → Agent Spawning: the `Developer effort` rule is now `Implementer`. A feature plan that `risk-tier.sh --paths` does not score `high` is implemented by the main session, which reads the new `skills/review-harness/direct.md`; `high` or a script failure still spawns `developer`. Refactor and bugfix are unchanged. The plan, the approval wait, the test baseline, `test-runner`, `reviewer` and the commit gate all stay
+- Why: `developer` took 82% of subagent tokens and a median of 621 s per run, much of it reading what the main session had read to write the plan. Baseline and the measurement to come: `docs/harness-diet.md`
+- The run step is named `implement` on that path, and such a run has no `developer` entry in its agents
+
 **Expected time at plan approval**
 - `run-stats.sh --estimate <workflow>` prints one line: the median and the middle half of the wall time of finished runs of that workflow (`estimate: about 21 min, usually 18-33 min (wall time of 9 finished feature runs, this repo; includes waiting for your answers)`). It uses this repo's runs when there are 5 or more, all repos' otherwise, and prints nothing when neither has 5
 - `skills/review-harness/SKILL.md` → Plan Gate: the line goes under the approval request; with no line the session says nothing about time. The Small change path shows no estimate

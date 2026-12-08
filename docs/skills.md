@@ -11,7 +11,7 @@ Detailed description moved out of the [README](../README.md). The reference docu
 5. **Workflow execution** — a different chain per intent (feature/bugfix/refactor/review) or the Small change path. A bugfix reproduces the failure and records its cause before any fix, and never takes the Small change path. UI work is handled as feature
 6. **`[DONE]`** — automatic up to git-commit; after that it is in the user's hands
 
-The core `skills/review-harness/SKILL.md` keeps the gates, routing, agent spawning, handoff schema, run state and review gate. Each part only one path needs sits in a sibling file the core names in a `→ read` line, read only on that path: `register-offer.md` (step 2), `api-spec.md` (step 4: an API whose shape is unknown, or a pasted `## Contract` block), `plan-gate.md` (step 4: plan template and its rules), `small-change.md`, `bugfix.md` and `retry.md` (step 5: Small change, Bugfix, retries after a failure).
+The core `skills/review-harness/SKILL.md` keeps the gates, routing, agent spawning, handoff schema, run state and review gate. Each part only one path needs sits in a sibling file the core names in a `→ read` line, read only on that path: `register-offer.md` (step 2), `api-spec.md` (step 4: an API whose shape is unknown, or a pasted `## Contract` block), `plan-gate.md` (step 4: plan template and its rules), `small-change.md`, `direct.md`, `bugfix.md` and `retry.md` (step 5: Small change, a Feature the main session implements, Bugfix, retries after a failure).
 
 ## 10 Skills
 
