@@ -18,7 +18,7 @@ echo "home: ${REVIEW_HARNESS_HOME:-$HOME/.review-harness}"
 bash "${CLAUDE_PLUGIN_ROOT}/hooks/audit-rules.sh" 2>&1; echo "exit: $?"
 ```
 
-Paths in the findings are relative to `home:`; `<plugin>/` paths are under `${CLAUDE_PLUGIN_ROOT}`. A `budget <agent>` finding names an agent, not a file: its non-profile part is the `extract-constraints.sh <agent>` output without profiles (plugin `constraints.md` sections, `org/constraints.md`, the ledger for reviewer / test-runner, `org/agents/<agent>.md`). On `exit: 0` still run step 3; say "no drift found" only when step 3 also finds nothing. `exit: 2` → report the error line and stop.
+Paths in the findings are relative to `home:`; `<plugin>/` paths are under `${CLAUDE_PLUGIN_ROOT}`. A `budget <agent>` finding names an agent, not a file: its non-profile part is the `extract-constraints.sh <agent>` output without profiles (plugin `constraints.md` sections, `org/constraints.md`, the ledger for reviewer, `org/agents/<agent>.md`). On `exit: 0` still run step 3; say "no drift found" only when step 3 also finds nothing. `exit: 2` → report the error line and stop.
 
 ## Org Overlay
 

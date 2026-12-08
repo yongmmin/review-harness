@@ -13,14 +13,14 @@
 /review-harness add a status filter to GET /orders
 ```
 
-A review-gated coding harness for Claude Code. You give it one line — `/review-harness "what you want"` — and it hands plan → implement → test → review to specialist agents (developer / test-runner / reviewer / refactor-architect), and only lets a change be committed after the reviewer returns PASS. The workflow and the review gate are stack-neutral. Stack-specific rules live in profiles (`profiles/<name>.md`), and each run picks the profiles from the files the change touches; three ship today — `web-frontend` (TypeScript, React, Next.js), `web-api` (API servers such as NestJS, Express or FastAPI, with their ORM and migrations) and `web-common` (a change that touches frontend and API code together). Other stacks run on the generic rules, and you can add rules for your own stack with an overlay. The test step finds JavaScript, Python, Go and Rust test commands, or the `test_cmd` you register for a repo. Organisation-specific knowledge (repo structure, internal conventions) is not part of the plugin; each user prepares it on their own machine.
+A review-gated coding harness for Claude Code. You give it one line — `/review-harness "what you want"` — and the session writes a short change card for your approval, implements it test first, has one `reviewer` agent judge it, and is allowed to commit only after the plugin itself has run the tests and the reviewer has returned PASS. The workflow and the review gate are stack-neutral. Stack-specific rules live in profiles (`profiles/<name>.md`), and each run picks the profiles from the files the change touches; three ship today — `web-frontend` (TypeScript, React, Next.js), `web-api` (API servers such as NestJS, Express or FastAPI, with their ORM and migrations) and `web-common` (a change that touches frontend and API code together). Other stacks run on the generic rules, and you can add rules for your own stack with an overlay. The test step finds JavaScript, Python, Go and Rust test commands, or the `test_cmd` you register for a repo. Organisation-specific knowledge (repo structure, internal conventions) is not part of the plugin; each user prepares it on their own machine.
 
-How it keeps the first review passing and the review honest:
+How it stays light and still honest:
 
-- **The developer sees the reviewer's rules.** It gets the review checklist and your past failure patterns, and checks its own diff before handoff with two scripts: `static-gates.sh` (grep-decidable rules such as `console.log`, `.env` files, secret fallbacks) and `review-context.sh` (changed symbols and every file that calls them).
-- **Review strength follows risk.** `risk-tier.sh` scores each change. A small or docs-only change gets a cheaper reviewer. A risky one (auth, payment, migrations, concurrency, hooks/CI, 10+ files) makes the reviewer run executable probes instead of only reading code.
-- **The commit gate is a hook.** It is not a promise in a prompt. See [Rules you need to know](#rules-you-need-to-know).
-- **Every run is measured**: first-review PASS rate, retries, and tokens and time per agent. See [Measuring runs](#measuring-runs).
+- **One rule block, one agent.** The session follows about a dozen rules (ask first, card and approval, test first, one review) and does the work itself. The only subagent is the reviewer. Why: [docs/harness-diet.md](docs/harness-diet.md).
+- **The checks that must hold run outside the model.** The plugin runs the test command itself and records pass or fail from its exit code; a hook refuses `git commit` until that record and a reviewer PASS match the current files. See [Rules you need to know](#rules-you-need-to-know).
+- **Review strength follows risk.** `risk-tier.sh` scores each change. A risky one (auth, payment, migrations, concurrency, hooks/CI, 10+ files) gets the stronger reviewer, which runs executable probes instead of only reading code.
+- **Your knowledge still reaches the work.** Profiles, the organisation overlay, your failure-pattern ledger and each repo's own rule files are loaded before the first edit and given to the reviewer.
 
 ## Install / Update
 
@@ -117,8 +117,7 @@ Open Claude Code in your project directory:
 
 | Command | What it does |
 |---|---|
-| `/review-harness connect the payment API to the checkout screen` | Add a feature (UI included): approve the plan (`plan.md`) → implement → test → review → commit |
-| `/review-harness refactor this code` | Find duplicated patterns and propose a refactor plan first |
+| `/review-harness connect the payment API to the checkout screen` | Add a feature (UI included): approve the change card → implement → test → review → commit |
 | `/code-review` | Review the current changes as PASS / FAIL |
 | `/git-branch` | Suggest a branch name and the `git checkout -b` command (you run it) |
 | `/git-pr` | Write the PR title, body and `gh pr create` command (you run it) |
@@ -130,54 +129,31 @@ Requests can be written in any language. Output compression: rtk is on by defaul
 ## Workflow
 
 ```
-Feature        search-knowledge? → test-runner (baseline) → main session implements → test-runner → reviewer → git-commit → DONE
-               (high risk: `developer` implements instead of the main session)
-
-Small change   main session edits directly → test-runner → reviewer → git-commit → DONE
-
-Bugfix         reproduce → plan.md (Symptom, Repro, Cause, Regression test) → approval
-               → test-runner (baseline) → developer (regression test fails first, then fix) → test-runner → reviewer → git-commit → DONE
-
-Refactor       search-knowledge? → refactor-architect → user re-approval
-               → test-runner (baseline) → developer → test-runner → reviewer → git-commit → DONE
-
-Review         reviewer
+Change     card (why, changes, unchanged, assumptions, done when) → your approval → tests run
+           → test first, then code → static gates → tests run → reviewer → git-commit → DONE
+Bug        reproduce + cause (file:line) → card → approval → regression test fails first → fix → … same as Change
+Review     reviewer → verdict
 ```
 
-- `?` marks a step that is skipped when not needed. UI work is handled as Feature.
-- **Small change** is a change that touches at most 3 files, at most 1 of them a new test file, and creates no new component, hook, store, endpoint or socket event. It skips writing `plan.md` and waiting for approval. A bug fix never takes this path. It also has no test baseline, so a test that already failed before the edit blocks the commit; you are told which, and you may override.
-- **Feature**: after you approve the plan, the main session implements it under the developer's rules. Only a plan `risk-tier.sh` scores `high` (auth, payment, concurrency or parser paths, migrations, hooks, CI workflows, 10 or more files) goes to the `developer` agent. Why: [docs/harness-diet.md](docs/harness-diet.md), step 1.
-- **Bugfix** is any request that describes a failure. Nothing is fixed until the failure is reproduced (a failing test, or a command and its output) and traced to a `file:line` cause; if it cannot be reproduced, it asks you for the symptom and environment. A fix of at most 2 files skips the approval wait but shows you the cause and the regression test first. The reviewer FAILs a fix with no regression test (and no stated reason none is possible) or with changes the cause does not explain.
-- Everything else writes `plan.md` and runs after you approve it. The plan's `Reuse` line (what is reused, or one concrete reason for building something new) cannot be empty; the reviewer FAILs an empty one. The plan also lists `Done When` (2–5 observable outcomes, each with the test, command or manual step that checks it) and `Out of Scope`; the reviewer FAILs an unmet outcome, a TODO or stub left in new code, a new export nothing calls, or an edit outside scope. Before approval the plan also names, from a search of the code, every file that uses a changed export, route or event (`Callers/Consumers`), one neighbouring file to imitate (`Pattern`) and the tests that cover the area (`Tests`); the reviewer FAILs a listed caller that is neither changed nor marked `no change needed`. A plan touching more than 6 files is split into ordered tasks, each with its own tests, and a refactor of untested code starts with characterization tests unless you waive them. A Small change states one `Done when:` line instead.
-- The baseline run records tests that already fail before the change; afterwards only new failures count, and you are told in one line if there were any. After the tests, test-runner also runs the repo's `check_cmd` (or `tsc --noEmit` when there is a `tsconfig.json`) once and reports it.
-- In a repo with no test command, you are shown the manual checks from `Done When` and asked to confirm them before the commit.
-- Before handoff, the developer runs a self-check and reports it as a `self-check:` line. It holds the diff against the review checklist, which holds the reviewer's `#review` rules, the profile rules and your failure-pattern ledger. It also runs `static-gates.sh`, fixing every `hard` hit, and `review-context.sh`, updating or justifying every caller of a changed or removed symbol. The reviewer starts from the same two scripts. A `hard` hit, or an unchanged caller of a removed symbol, is a FAIL unless the plan names it.
-- **Each repo's own rules**: the developer and the reviewer run `repo-rules.sh` on the planned files themselves, on every spawn and retry (a reviewer re-review after a patch skips it). It lists each touched repo's `CLAUDE.md`, `AGENTS.md` and `.claude/rules/*.md` and the docs they link to, marking the docs whose line names a path the change touches; both read the files the session did not auto-load and the matching docs. The reviewer FAILs a change that breaks a rule written there as `[convention]`, quoting it as `file:line`; a rule worded as a preference is only a note. Token cost (an estimate, not measured): each spawn reads the other repos' rule files and the matching docs; the session repo's auto-loaded `CLAUDE.md` is skipped. That is about (the sizes of the `rules:` files not auto-loaded + the matching docs) ÷ 4 tokens per developer or reviewer spawn, e.g. a 57 KB `CLAUDE.md` ≈ 15K tokens.
-- Test failures and reviewer FAILs share a limit of 3 retries. At the limit it stops and reports what is still wrong.
-- After a FAIL whose issues were all `patch`, the next review is a re-review: the reviewer checks that each issue is gone and reads the lines the fixes changed, and does not judge the rest of the change again (the tests are still run again in full). A `replan` issue brings a full review. Why: [docs/harness-diet.md](docs/harness-diet.md), step 3.
-- Each reviewer issue carries a route: `patch` (fixed in the next retry), `replan` (the plan is wrong: `plan.md` is updated and you approve it again before the retry) or `defer` (outside this change: listed in the final report, never retried, and not a reason to FAIL). Every FAIL reason is listed at once. A developer with evidence that an issue is wrong reports it instead of patching it, and the run stops for your decision. Every retry re-runs the tests before the reviewer.
-- **Changes across repos**: when a change adds, changes or removes a route, socket event or request/response field another repo may use, the plan gets a `## Contract` (producer, consumer repos, `additive` or `breaking`, deploy order). For a breaking one, `find-consumers.sh` searches the other registered repos for each renamed or removed name and the hits go into the plan; the reviewer FAILs a breaking contract with no consumers listed, or a consumer repo with hits that is neither changed nor named as a follow-up in `Out of Scope`. Run the producer repo first: its final report ends with the `## Contract` block, which you paste into the consumer repo's run as its API spec.
+- **The card** lives in the state dir, never in your repo. You approve it as its own question: answering an earlier question is not approval. A change of at most 3 files that adds no export, route, endpoint, event or store, and is not a bug, shows the card and goes on without waiting.
+- **Tests**: `run-state.sh tests run` runs the repo's test command and records the result. Before the first edit it shows tests that already fail; they block the commit until fixed or until you choose an override. A repo with no test command shows you the card's `Done when` checks and asks you to confirm them.
+- **Rules before code**: the session loads the developer rules (profiles, `#code-rules`, your failure-pattern ledger, the organisation overlay) and each touched repo's own rule files (`repo-rules.sh`), and fixes every `hard` hit of `static-gates.sh` before the review.
+- **Review**: the reviewer judges the change against the card, the repo's rules and three evidence scripts. Each issue carries a route: `patch` (fixed, then a re-review of the fixes only), `replan` (the card changes and you approve it again) or `defer` (listed in the final report, never a FAIL). Three FAILs stop the run with the open issues.
+- **Changes across repos**: when an API, event or shared type another repo uses changes, the card gets a `## Contract` (what changes, who uses it, whether their calls keep working); the reviewer FAILs a breaking one that names no user or no plan for them.
 - Everything after `DONE` (branch, push, PR) is yours to do.
 
 ## Agents and models
 
 | Agent | Role | model | effort |
 |---|---|---|---|
-| developer | TDD implementation + API integration (types → hook/service → UI states) | `opus` | high |
-| test-runner | Runs tests and summarises the result | `opus` | medium |
-| reviewer | Reviews the change (correctness / performance / design / scope). The single quality gate before commit | `fable` | high |
-| refactor-architect | Detects duplicated patterns and proposes extractions (writes `plan.md` only) | `fable` | high |
+| reviewer | Reviews the change against the card, the rules and executed evidence. The single quality gate before commit | `fable` | high |
 
-The model is the `model:` value in each `agents/*.md` frontmatter.
-
-The review is matched to the change: before each reviewer spawn, `hooks/risk-tier.sh` scores it `low`, `normal` or `high`. A `low` change (docs or tests only, or at most 2 files with at most 30 added lines, no dependency file such as a lockfile, and no risky path or code word; words in `*.md`/`*.mdx`/`*.rst`/`*.txt` docs do not count) and a `normal` change are reviewed with `opus` at `medium` effort; a `high` change (auth, payment, migrations, concurrency, parsers, hooks/CI/gates, or 10+ files) keeps the table's `fable` at `high` effort and makes the reviewer write and run at least 2 executable probes in a temp dir.
-
-Who implements is decided the same way: once a plan is approved, `hooks/risk-tier.sh --paths <plan Affected Files>` scores the planned paths alone. A feature plan goes to the developer only when it scores `high`; otherwise the main session implements it. A `low` refactor plan (at most 3 paths, no risky path, no dependency file) spawns the developer at `medium` effort; other refactor plans and every bugfix plan keep the frontmatter effort.
+Before each review, `hooks/risk-tier.sh` scores the change `low`, `normal` or `high`. `low` and `normal` are reviewed with `opus` at `medium` effort; `high` (auth, payment, migrations, concurrency, parsers, hooks/CI/gates, or 10+ files) keeps `fable` at `high` effort and makes the reviewer write and run at least 2 executable probes in a temp dir.
 
 ## Rules you need to know
 
 1. **You run the git operations.** The plugin commits automatically, but for branches, pushes and PRs it only writes the commands and text.
-2. **No commit without a reviewer PASS.** The verdict is stored in a file together with a hash of the work tree at review time. If you change code after the review, it must be reviewed again (`git add` does not count as a change). A failed test run, a test run older than the current code, or a repo without tests whose manual checks you have not confirmed, also blocks the commit. While a run is active, Claude's `merge`, `cherry-pick`, `revert`, `am` and `rebase --continue` are held to the same check. To commit anyway, say so explicitly; it is recorded as an override.
+2. **No commit without a reviewer PASS.** The verdict is stored in a file together with a hash of the work tree at review time. If you change code after the review, it must be reviewed again (`git add` does not count as a change). No test run, a failed test run, a test run older than the current code, or a repo without tests whose manual checks you have not confirmed, also blocks the commit; the plugin runs the tests itself, so a pass cannot be claimed. While a run is active, Claude's `merge`, `cherry-pick`, `revert`, `am` and `rebase --continue` are held to the same check. To commit anyway, say so explicitly; it is recorded as an override.
 3. **An organisation overlay can add rules.** Example: a gate that requires QA documents to be updated when behaviour changes.
 4. **Editing `package.json`, `next.config.*`, `tsconfig*.json`, lock files (`package-lock.json`, `pnpm-lock.yaml`, `poetry.lock`, `go.sum`, …) or `.env` / `.env.*` (except `.env.example`, `.env.sample`, `.env.template`) needs your approval.** After `install.sh`, `.env*` files cannot be edited, in every project (the deny rules go into your global `~/.claude/settings.json`).
 
@@ -198,7 +174,7 @@ The output covers:
 
 Use it to check whether a rule change, a profile or an overlay actually helps.
 
-At plan approval the harness also shows an expected time, from the same log: `run-stats.sh --estimate <workflow>` prints the median and the middle half of the wall time of finished runs of that workflow (this repo's when it has 5 or more, all repos' otherwise). With fewer than 5 runs it shows nothing.
+`run-stats.sh --estimate <workflow>` prints the median and the middle half of the wall time of finished runs of that workflow (this repo's when it has 5 or more, all repos' otherwise); nothing with fewer than 5 runs.
 
 ## Where state is stored
 
@@ -208,11 +184,9 @@ The plugin never creates files inside the repo you are working in. Run state liv
 |---|---|
 | `run-state.json` | Current workflow, completed steps, retry count, reviewer verdict, test result |
 | `agents.jsonl` | Per-subagent active time, tokens and tool calls for the current run (`agent-usage.sh`), one appended line per agent start or stop; summarised into `runs.jsonl` by `done` or `abandon` |
-| `baseline.txt` | Tests that already failed before the current run's change |
-| `attempts.md` | One line per failed attempt (`N. hypothesis → change → result`) on a path without `plan.md` (Small change); with a plan the lines go to its `## Attempts`. Cleared by `run-state.sh start` |
-| `plan.md` | The plan awaiting approval. Its full path is reported every time it is written |
+| `plan.md` | The change card of the current run |
+| `test-run.log` | The full output of the last `run-state.sh tests run` |
 | `rtk-session.flag` | Output-compression mode |
-| `register-declined` | You chose not to register this repo; `/review-harness` stops offering `/register-repo` here |
 | `approved/` | Approvals for config-file edits (30-minute TTL) |
 | `cache/` | tsc / eslint temporary files (cleaned after 1 hour) |
 
@@ -226,7 +200,7 @@ One file sits directly in `~/.review-harness/`, also shared by all repos:
 
 | File | Content |
 |---|---|
-| `failure-patterns.md` | The failure-pattern ledger: repeatable AI mistakes that no other rule catches, under a `## #failure-patterns` heading. Appended by `reviewer` / `test-runner` (and at the attempt limit); `extract-constraints.sh` gives it to both with its path, and its entries (no path) to `developer` in the review checklist. Yours alone — a plugin update never touches it |
+| `failure-patterns.md` | The failure-pattern ledger: repeatable AI mistakes that no other rule catches, under a `## #failure-patterns` heading. Appended by `reviewer` (and at the attempt limit); `extract-constraints.sh` gives it to both with its path, and its entries (no path) to `developer` in the review checklist. Yours alone — a plugin update never touches it |
 
 If a run is interrupted, the next `/review-harness` asks whether to resume it or start new.
 

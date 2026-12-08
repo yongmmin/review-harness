@@ -21,7 +21,7 @@ echo "default branch: $b"
 echo "--- ahead of $b (name-status) ---"; git diff "$b"...HEAD --name-status 2>/dev/null | head -60 || true
 ```
 
-Risk tier (same rule as `review-harness` → Agent Spawning): when the review target is a diff (not an explicit path), run `bash "${CLAUDE_PLUGIN_ROOT}/hooks/risk-tier.sh" [base]` (the `--base` branch, or the default branch above, when the target is the branch diff) before spawning and pass its output as `risk: <tier>` plus its `reason:` lines; the script fails → `risk: normal` and no override. `low` / `normal` → pass `model: "opus"` and `effort: "medium"`; `high` → no override. An explicit path target gets no `risk:` line.
+Risk tier (same rule as `review-harness` rule 8): when the review target is a diff (not an explicit path), run `bash "${CLAUDE_PLUGIN_ROOT}/hooks/risk-tier.sh" [base]` (the `--base` branch, or the default branch above, when the target is the branch diff) before spawning and pass its output as `risk: <tier>` plus its `reason:` lines; the script fails → `risk: normal` and no override. `low` / `normal` → pass `model: "opus"` and `effort: "medium"`; `high` → no override. An explicit path target gets no `risk:` line.
 
 Scope hint from user (may be empty): `$ARGUMENTS`
 

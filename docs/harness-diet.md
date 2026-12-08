@@ -114,6 +114,42 @@ Also from the article: a small harness is not free (its rules-only arm cost 2.4 
 procedures may still earn their cost (the old harness's tests caught more planted defects than the lean one's).
 The target is not plain's price.
 
+## Step 4 — the lean flow (2026-12-08)
+
+- Why: after steps 1–3 a feature run still loaded about 57 KB of rules, spawned 3–4 subagents, called 16 hook
+  scripts and updated the run state about 11 times. The steps had trimmed parts of the pipeline and left its
+  shape. The article's lean harness, which held its outcomes at 3.3x plain against the old harness's 5.4x, is a
+  rule block, git hooks and a merge command.
+- Change: `skills/review-harness/SKILL.md` becomes 11 rules the session follows itself; `developer`, `test-runner`,
+  `refactor-architect` and 7 sibling files are removed; the plan becomes a short change card approved as its own
+  question; `run-state.sh tests run` runs the tests and records the result from the exit code.
+- What stays outside the model: the commit gate (a test pass the plugin recorded and a reviewer PASS, both on the
+  current files), `static-gates.sh`, the reviewer as a separate agent, the 3-FAIL limit.
+- Knowledge: kept. The session loads the implementer rules (profiles, `#code-rules`, the ledger, the organisation
+  overlay) and each repo's rule files before the first edit; the reviewer gets its rules and the ledger path as
+  before. Lessons are offered to `/save-knowledge` as the command or check to run next time, the form the article
+  found to work without a memory program.
+- Check before merge: none on outcomes. This is the step the developer-side bench exists for, and it needs the
+  user's token. What was checked: the test suite (the gate, `tests run` pass / fail / no command, the rule block
+  pinned line by line) and an independent read of the new rules against the scripts.
+- Stronger than before in three places: a test pass used to be whatever `test-runner` reported, and now only the
+  exit code of a run the plugin started can record one; `none` (no test command) can no longer be recorded by
+  hand, which closed a `none` + `manual-confirmed` bypass; and a run with no test record at all is blocked (it
+  used to be gated on the review alone).
+- Found by the independent read and fixed before merge: the no-record bypass above, the hand-recorded `none`, a
+  monorepo package whose tests the repo root could not find (the current directory is tried first now), watch
+  modes (`CI=1`, no stdin), a slow suite the Bash tool kills (the rule says to raise the timeout), the order
+  between reproducing a bug and the card, and an override recorded before the first edit that stopped counting
+  after it (the rule now asks for it on the final reviewed files).
+- Lost on purpose: the test baseline (a failure that predates the change now blocks the commit until fixed or
+  overridden, instead of being ignored), the Design Check (Reuse, Callers/Consumers, Pattern), per-task plans
+  for large changes, characterization tests before a refactor, the refactor proposal agent.
+- After: wall time per run against the baseline's 37.1 minutes (feature) and 4.0 minutes (small change); the
+  first-review PASS rate (39%); the share of runs that end `limit` or `abandoned`.
+- Decision: kept, pending the outcome bench. Revert by reverting this PR.
+- Left for a later step: `extract-constraints.sh` and `audit-rules.sh` still know the removed agent names, and
+  the tag tables in `constraints.md`, the profiles and `docs/hooks.md` still name them.
+
 ## Candidates
 
 Largest expected effect first. Each becomes a step entry when its PR opens.

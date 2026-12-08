@@ -13,9 +13,14 @@
 #                               carry the [category] tags of its issues (kept for the run log; unknown words warn;
 #                               <home>/org/categories.txt adds words, one [a-z-]+ per line). `--by <word>` anywhere
 #                               after verdict names who recorded it ([a-z-]+, else "unknown") — shown, never enforced
-#   tests pass|fail|none|manual-confirmed
-#                               record the test result + work-tree hash (active run only); manual-confirmed
-#                               (the user's yes to the manual checks) only replaces none; pass and
+#   tests run|fail|manual-confirmed
+#                               record the test result + work-tree hash (active run only). `run` runs the repo's test
+#                               command (detect-test-cmd.sh) from the repo root, prints the last 40 lines and the log
+#                               path (<state dir>/test-run.log) and records pass or fail from its exit code, or none
+#                               when there is no test command; `pass` and `none` cannot be recorded any other way.
+#                               The command is looked up in the current directory first, then the repo root, and runs
+#                               with CI=1 and no stdin. `check` blocks a run (other than a review) with no test record
+#                               manual-confirmed (the user's yes to the manual checks) only replaces none; pass and
 #                               manual-confirmed hold only for the work tree they were recorded on
 #   override <reason>           record an explicit user override for the current work tree
 #   check [--active-only]       commit gate. exit 0 ok · 1 blocked · 3 nothing to enforce · 4 stale run
@@ -190,8 +195,29 @@ case "${1:-}" in
     [ "$v" = PASS ] || report_attempts
     ;;
   tests)
-    case "${2:-}" in pass|fail|none|manual-confirmed) ;; *) echo "usage: run-state.sh tests pass|fail|none|manual-confirmed" >&2; exit 2 ;; esac
+    case "${2:-}" in run|fail|manual-confirmed) ;;
+      pass|none) echo "run-state: '$2' is recorded only by 'run-state.sh tests run', which runs the test command itself" >&2; exit 2 ;;
+      *) echo "usage: run-state.sh tests run|fail|none|manual-confirmed" >&2; exit 2 ;; esac
     [ "$(st)" = active ] || { echo "run-state: no active run — tests result not recorded"; exit 0; }
+    if [ "$2" = run ]; then
+      # The script runs the suite and reads its exit code, so a pass never rests on the model's word.
+      # The current directory first, so a session in a workspace package runs that package's tests.
+      # shortcut: one directory per run; a change across several packages needs a root test script or test_cmd.
+      root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
+      cmd=$(bash "$HERE/detect-test-cmd.sh" "$PWD")
+      if [ -n "$cmd" ]; then root=$PWD; else cmd=$(bash "$HERE/detect-test-cmd.sh" "$root"); fi
+      if [ -z "$cmd" ]; then
+        echo "run-state: no test command found (package.json scripts.test, vitest/jest config, pytest, go.mod, Cargo.toml or the registry's test_cmd)"
+        set -- tests none
+      else
+        log="$STATE_DIR/test-run.log"
+        echo "run-state: running \`$cmd\` in $root"
+        (cd "$root" && CI=1 bash -c "$cmd") >"$log" 2>&1 </dev/null; rc=$?   # CI=1: no watch mode
+        tail -n 40 "$log"
+        echo "run-state: exit $rc · full output: $log"
+        if [ "$rc" = 0 ]; then set -- tests pass; else set -- tests fail; fi
+      fi
+    fi
     if [ "$2" = manual-confirmed ]; then
       case "$(get '.tests.status // ""')" in none|manual-confirmed) ;;
         *) echo "run-state: manual-confirmed applies only after 'tests none' (no test command ran)" >&2; exit 1 ;; esac
@@ -224,11 +250,13 @@ case "${1:-}" in
       echo "blocked: code changed after the review (reviewed work tree $(get .review.tree), current $h). Re-run the reviewer on the current changes."
       exit 1
     fi
-    # No tests record (older flows, review fast-path) leaves the gate to the review alone.
+    # A review-only record leaves the gate to the review alone; every other run needs a test run.
     case "$(get '.tests.status // ""')" in
-      fail) echo "blocked: the last test run failed. Fix it and re-run test-runner."; exit 1 ;;
+      "") [ "$(get .workflow)" = review ] || {
+        echo "blocked: no test run is recorded for this run. Run 'run-state.sh tests run' on the current changes."; exit 1; } ;;
+      fail) echo "blocked: the last test run failed. Fix it and run 'run-state.sh tests run' again."; exit 1 ;;
       pass) [ "$(get .tests.tree)" = "$h" ] || {
-        echo "blocked: code changed after the last test run (tested work tree $(get .tests.tree), current $h). Re-run test-runner on the current changes."; exit 1; } ;;
+        echo "blocked: code changed after the last test run (tested work tree $(get .tests.tree), current $h). Run 'run-state.sh tests run' on the current changes."; exit 1; } ;;
       none) echo "blocked: no test command ran. Show the user the manual checks; record 'run-state.sh tests manual-confirmed' only after the user explicitly confirms them."; exit 1 ;;
       manual-confirmed) [ "$(get .tests.tree)" = "$h" ] || {
         echo "blocked: code changed after the user's manual confirmation. Ask the user to confirm the manual checks again."; exit 1; } ;;
