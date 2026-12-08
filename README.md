@@ -169,7 +169,7 @@ Review         reviewer
 
 The model is the `model:` value in each `agents/*.md` frontmatter.
 
-The review is matched to the change: before each reviewer spawn, `hooks/risk-tier.sh` scores it `low`, `normal` or `high`. A `low` change (docs or tests only, or at most 2 files with at most 30 added lines, no dependency file such as a lockfile, and no risky path or code word; words in `*.md`/`*.mdx`/`*.rst`/`*.txt` docs do not count) is reviewed with `opus` at `medium` effort; a `high` change (auth, payment, migrations, concurrency, parsers, hooks/CI/gates, or 10+ files) makes the reviewer write and run at least 2 executable probes in a temp dir.
+The review is matched to the change: before each reviewer spawn, `hooks/risk-tier.sh` scores it `low`, `normal` or `high`. A `low` change (docs or tests only, or at most 2 files with at most 30 added lines, no dependency file such as a lockfile, and no risky path or code word; words in `*.md`/`*.mdx`/`*.rst`/`*.txt` docs do not count) and a `normal` change are reviewed with `opus` at `medium` effort; a `high` change (auth, payment, migrations, concurrency, parsers, hooks/CI/gates, or 10+ files) keeps the table's `fable` at `high` effort and makes the reviewer write and run at least 2 executable probes in a temp dir.
 
 Who implements is decided the same way: once a plan is approved, `hooks/risk-tier.sh --paths <plan Affected Files>` scores the planned paths alone. A feature plan goes to the developer only when it scores `high`; otherwise the main session implements it. A `low` refactor plan (at most 3 paths, no risky path, no dependency file) spawns the developer at `medium` effort; other refactor plans and every bugfix plan keep the frontmatter effort.
 
