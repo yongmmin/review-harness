@@ -81,12 +81,47 @@ Reading:
 - **The harness-to-plain ratio rests on one valid harness run** of a case plain solves every time. It shows the
   price on that case, nothing about what the harness adds.
 
+## Method review (2026-12-08, after step 1)
+
+A second reading of the article against what steps 0–1 did. Three corrections.
+
+1. **Measure before the cut, not after.** The article's loop is: compare, remove one thing, check that the
+   outcomes hold, then keep the removal. Step 1 was merged on a hypothesis, which is the judgement-based trimming
+   the article says kept its author both timid and wrong. From step 2 on, a step names the check it ran before
+   merge. The production run log cannot be that check: it has time and reviewer verdicts, and a reviewer verdict
+   is a model's opinion of the work, not an outcome.
+2. **Choose what to cut by the outcome it protects, not by what is slow.** The baseline ranks agents by time. The
+   article first lists what the harness is for, then tests each part against that list. This plugin's list, taken
+   from what its gates and rules exist to do:
+
+   | Outcome | How it can be checked |
+   |---------|-----------------------|
+   | The change does what was asked | hidden acceptance tests (`bench/cases-dev`) |
+   | Existing behaviour is not broken | base tests of the fixture; the test baseline in real runs |
+   | A defect in the change is caught before commit | planted-bug cases (`bench/cases`) |
+   | The user decides before code is written | approval asked before the first edit (bench driver transcripts) |
+   | The repo's own rules are followed | `static-gates.sh` hits on the result |
+   | Cost, wall time, and how much the user has to read | `cost_usd`, `wall_s`; reading volume is not measured yet |
+
+3. **Removing a feature is not removing its purpose.** The article moved approval, test writing and review into
+   prompt instructions, and removed the verifier agent, automatic repetition and the forced step order. Here the
+   reviewer verdict is a model's judgement that the commit gate treats as a must-hold condition, followed by up
+   to 3 automatic retries. The deterministic half of the gate (tests ran and passed, code unchanged since) is the
+   part the article would keep outside the model. Whether the reviewer's FAILs (58% of runs) are real defects is
+   the open question that decides how much of that loop stays, and nothing recorded so far answers it.
+
+Also from the article: a small harness is not free (its rules-only arm cost 2.4 times plain), and its test
+procedures may still earn their cost (the old harness's tests caught more planted defects than the lean one's).
+The target is not plain's price.
+
 ## Candidates
 
 Largest expected effect first. Each becomes a step entry when its PR opens.
 
 1. Main session implements by default; `developer` and `plan.md` only when `risk-tier.sh` says `high`. Step 1 did the `developer` half.
-2. Reviewer at `opus` / `medium` for `normal` risk; `fable` / `high` and executed probes only for `high`.
+2. Reviewer at `opus` / `medium` for `normal` risk; `fable` / `high` and executed probes only for `high`. Done in step 2.
+5. What a FAIL costs: a full second review (and a third) after each fix. Needs first: are the FAILs real defects?
+6. A lighter arm for `bench/dev-run.sh` (rules and gates, no forced steps), and the 4 planned `cases-dev` cases, so a step can be checked on outcomes before it merges. Needs the user's `CLAUDE_CODE_OAUTH_TOKEN`.
 3. One prompt line for the implementer: run the `Done when` check and paste its result before review.
 4. Untouched: `commit-gate.sh`, `static-gates.sh`, `run-state.sh`, `test-runner`.
 
@@ -112,3 +147,22 @@ Largest expected effect first. Each becomes a step entry when its PR opens.
   "after" only when it has agents and none is `developer`. The time estimate shown at plan approval pools the old
   feature runs and overstates the new path until enough new runs exist.
 - Decision: kept, pending the measurement.
+
+### Step 2 — a `normal` change is reviewed on `opus` / `medium` (2026-12-08)
+
+- Hypothesis: the cheaper reviewer catches what the `fable` / `high` one catches on a change that is not high
+  risk.
+- Check before merge: `bench/README.md` → Run 5. The 9 planted-bug cases, 3 runs each, on `opus` / `medium`:
+  27 of 27 caught, intended category 9 of 9 on the plan-based cases. Fable caught 27 of 27 in Run 4.
+- Change: `skills/review-harness/SKILL.md` → Agent Spawning and `skills/code-review/SKILL.md`. `high` keeps
+  `fable` / `high` and the probes; a `risk-tier.sh` failure keeps the frontmatter.
+- What the check does not show: these cases are within both models' reach, so it shows no loss on them, not
+  equality on harder changes. The evidence scripts did not run in the bench.
+- Expected effect: cost, not time. A bench review takes 13–27 s on either model; a real one takes a median of
+  436 s. The time is in what a real review does (scripts, repo rules, a larger diff) and in the retry it starts
+  on a FAIL, and this step touches neither.
+- After: reviewer share of tokens and active time in runs started after this PR's merge, against 17% and 436 s.
+  Watch the first-review PASS rate (39%) and the FAIL categories: a jump in PASS with fewer `correctness` FAILs
+  would mean the cheaper reviewer misses more, not that the code got better.
+- Decision: kept. Revert to the frontmatter for `normal` if real runs show commits passing review with defects
+  the user finds later.

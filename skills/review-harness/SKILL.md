@@ -96,7 +96,7 @@ Spawn specialists with the `Agent` tool. When installed as a plugin, the `subage
 
 **Implementer**: once the plan is approved, run `bash "${CLAUDE_PLUGIN_ROOT}/hooks/risk-tier.sh" --paths <plan Affected Files>`. A `feature` plan: `high` or a script failure → spawn `developer`; `low` or `normal` → the main session implements (Workflow Selection → Feature). A `refactor` plan: `low` → spawn `developer` with `effort: "medium"`, otherwise no override. A `bugfix` plan always spawns `developer` with no override (root-cause work).
 
-**Risk tier**: before each `reviewer` spawn, run `bash "${CLAUDE_PLUGIN_ROOT}/hooks/risk-tier.sh" [base]` (the base only when the change is committed) and put its output in the reviewer prompt as `risk: <tier>` plus its `reason:` lines; the script fails → `risk: normal`. `low` → spawn `reviewer` with `model: "opus"` and `effort: "medium"`; `normal` and `high` → no override (`high`: the reviewer runs probes).
+**Risk tier**: before each `reviewer` spawn, run `bash "${CLAUDE_PLUGIN_ROOT}/hooks/risk-tier.sh" [base]` (the base only when the change is committed) and put its output in the reviewer prompt as `risk: <tier>` plus its `reason:` lines; the script fails → `risk: normal` and no override. `low` or `normal` → spawn `reviewer` with `model: "opus"` and `effort: "medium"`; `high` → no override (the reviewer runs probes).
 
 ## Context Budget
 

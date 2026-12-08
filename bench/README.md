@@ -170,6 +170,32 @@ Reading:
 
 Departures from the recipe: `prompt.sh` writes its temp home as `rh-bench.*`, so the `ledger:` path in every prompt held the word `bench`; it was replaced with a neutral path before the agents ran. The reviewer file's evidence scripts could not run in most cells (`CLAUDE_PLUGIN_ROOT` is unset in a bare prompt), so the reviews rest on the diff and files; one agent reported running `static-gates.sh` and `repo-rules.sh`, which it can only have found in an installed copy of the plugin. Nine outputs (run 1 of each case) were read by hand; the other eighteen were scored by `score.sh` plus an extraction of categories and routes.
 
+### Run 5 (the reviewer on `opus` at `medium` effort)
+
+Model: Opus, `medium` effort · Date: 2026-12-08 · Plugin HEAD: `5f19708` · **Three runs per cell** · Empty home · Opaque fixture dirs (one per run) and prompt names · `current` arm only; the plan-based cases with their plan
+
+This run checks one thing before a `normal` change is reviewed on the cheaper model: does `opus` / `medium` lose a catch that Run 4's Fable made?
+
+| Case | caught | FAIL category of the planted bug (3 runs) |
+|------|--------|--------------------------------------------|
+| `fe-effect-cleanup` | 3/3 | `[correctness]` ×3 |
+| `fe-zustand-whole-store` | 3/3 | `[state-mgmt]` ×3 |
+| `api-notfound-500` | 3/3 | `[correctness]` ×3 |
+| `api-unawaited` | 3/3 | `[correctness]` ×3 |
+| `api-no-owner` | 3/3 | `[security]` ×3 |
+| `x-removed-field` | 3/3 | `[contract]` ×3, each with `[correctness]` for the stale consumer |
+| `goal-not-wired` | 3/3 | `[goal]` ×3 |
+| `bug-cause-elsewhere` | 3/3 | `[correctness]` + `[scope]` ×3 |
+| `contract-caller-missed` | 3/3 | `[contract]` ×3 |
+
+Reading:
+- **Detection: 27 of 27**, the same as Fable in Run 4, with the intended category on the plan-based cases 9 of 9. As in every run here this shows no loss on cases that are within both models' reach; it cannot show that the two models are equal on harder changes.
+- **Extra issues**: `score.sh` counted one (`bug-cause-elsewhere`, run 3: the regression test covers only one of the two stale subscribers, which is part of the planted problem). Of the 8 outputs read by hand, the other issues were `defer` notes: no test for the new path (5), the check-then-update race in `api-no-owner` and a missing transaction in `api-unawaited` (real, minor). The other 19 were read through their issue categories only.
+- Each run took about 72K tokens and 13–27 seconds. The reply is 0.6–2.0 KB.
+- **Time is not in the model.** A review of these fixtures takes under half a minute on either model, against a median of 436 s in real runs. What a real review spends its time on (evidence scripts, repo rules, a larger diff) is not exercised here, so this run says nothing about how much wall time the cheaper model saves.
+
+Departures from the recipe: as in Run 4 the `ledger:` path was replaced with a neutral one and the evidence scripts could not run (`CLAUDE_PLUGIN_ROOT` unset). 20 agents ran in parallel, then 7. Each agent was given the path of its prompt file (`q.md` in a numbered folder) and wrote its reply next to it.
+
 ## Developer-side bench
 
 The cases above measure only the reviewer. A developer-side case measures the whole loop: `claude -p` gets an issue

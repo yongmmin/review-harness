@@ -4,6 +4,11 @@ This plugin is a rebuild that carries over the Harness Engineering principles of
 
 ### Unreleased
 
+**Diet step 2: the reviewer runs on `opus` / `medium` unless the risk is high**
+
+- `skills/review-harness/SKILL.md` → Agent Spawning and `skills/code-review/SKILL.md`: a `normal` change is now reviewed like a `low` one, with `model: "opus"` and `effort: "medium"`. `high` keeps the frontmatter (`fable`, `high`) and the probes; a `risk-tier.sh` failure keeps the frontmatter too
+- Checked before the change: `bench/README.md` → Run 5, the 9 planted-bug cases on `opus` / `medium`, caught 27 of 27. `docs/harness-diet.md`, step 2
+
 **Diet step 1: the main session implements a feature**
 
 - `skills/review-harness/SKILL.md` → Agent Spawning: the `Developer effort` rule is now `Implementer`. A feature plan that `risk-tier.sh --paths` does not score `high` is implemented by the main session, which reads the new `skills/review-harness/direct.md`; `high` or a script failure still spawns `developer`. Refactor and bugfix are unchanged. The plan, the approval wait, the test baseline, `test-runner`, `reviewer` and the commit gate all stay

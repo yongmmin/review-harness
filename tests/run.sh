@@ -1923,7 +1923,10 @@ eq "risk-tier: that repo diff alone → high" high "$(rt | head -n 1)"
 AS=$(sed -n '/^## Agent Spawning/,/^## Context Budget/p' "$SK")
 has "skill: reviewer spawn runs risk-tier.sh" 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/risk-tier.sh"' "$AS"
 has "skill: risk line in the reviewer prompt" '`risk: <tier>`' "$AS"
-has "skill: low risk → opus, medium effort" '`low` → spawn `reviewer` with `model: "opus"` and `effort: "medium"`' "$AS"
+has "skill: low or normal risk → opus, medium effort" '`low` or `normal` → spawn `reviewer` with `model: "opus"` and `effort: "medium"`' "$AS"
+has "skill: high risk keeps the reviewer frontmatter" '`high` → no override (the reviewer runs probes)' "$AS"
+has "skill: risk-tier failure keeps the reviewer frontmatter" 'the script fails → `risk: normal` and no override' "$AS"
+has "code-review: same reviewer rule" '`low` / `normal` → pass `model: "opus"` and `effort: "medium"`; `high` → no override' "$(cat "$ROOT/skills/code-review/SKILL.md")"
 has "skill: risk-tier failure → normal" 'fails → `risk: normal`' "$AS"
 has "code-review: risk tier for a diff target" 'hooks/risk-tier.sh' "$(cat "$ROOT/skills/code-review/SKILL.md")"
 PR=$(sed -n '/^## Probes/,/^---$/p' "$ROOT/agents/reviewer.md")
