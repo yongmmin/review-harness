@@ -4,6 +4,12 @@ This plugin is a rebuild that carries over the Harness Engineering principles of
 
 ### Unreleased
 
+**Diet step 3: a re-review after a patch**
+
+- `agents/reviewer.md` → new `## Re-review`, and `skills/review-harness/retry.md`: after a FAIL whose issues were all `patch`, the next `reviewer` spawn gets a `## Re-review` block (the issue lines and one `fix:` line each) and judges only whether each issue is gone and whether the fixed lines hold a new defect. It still runs `static-gates.sh`; `test-runner` still runs the whole suite before it. A `replan` issue brings a full review as before
+- Why: 58% of runs had a reviewer FAIL, and each retry repeated the whole review (about 12 minutes per retry)
+- Checked before the change: `bench/README.md` → Run 6, 14 of 14 verdicts right (6 correct fixes passed, 6 wrong fixes and 2 fixes that added a defect failed)
+
 **Diet step 2: the reviewer runs on `opus` / `medium` unless the risk is high**
 
 - `skills/review-harness/SKILL.md` → Agent Spawning and `skills/code-review/SKILL.md`: a `normal` change is now reviewed like a `low` one, with `model: "opus"` and `effort: "medium"`. `high` keeps the frontmatter (`fable`, `high`) and the probes; a `risk-tier.sh` failure keeps the frontmatter too
