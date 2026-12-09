@@ -6,7 +6,7 @@
   "plugins": [
     {
       "name": "review-harness",
-      "description": "Review-gated coding harness for Claude Code: plan → implement → test → review, no commit without a reviewer PASS",
+      "description": "Lean review-gated coding for Claude Code: change card → test first → plugin-run tests → one reviewer; no commit until both pass",
       "source": ".",
       "version": "0.7.0"
     }

@@ -1,12 +1,12 @@
 ---
 name: register-repo
-description: Register the current repo in the review-harness repo registry (repos.md) — scans its manifests, proposes the registry block (stack, layout, path alias, test_cmd, check_cmd), asks up to 3 questions and appends the block only after the user confirms. Use for "register this repo" (any language), or when /review-harness offers it for an unregistered repo.
+description: Register the current repo in the review-harness repo registry (repos.md) — scans its manifests, proposes the registry block (stack, layout, path alias, test_cmd, check_cmd), asks up to 3 questions and appends the block only after the user confirms. Use for "register this repo" (any language), or when the session start says the current repo is not registered.
 allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/hooks/*)
 ---
 
 # Skill: register-repo
 
-**Trigger**: `/register-repo`, or the register offer in `/review-harness` (Active Repo Gate)
+**Trigger**: `/register-repo`, or the user's yes after the session start reports the repo as not registered
 **Purpose**: Turn a repo into a registry block with one confirmed, append-only write — no hand-written `repos.md`.
 
 ## Injected Context (at load — do not re-run)
@@ -63,7 +63,7 @@ EOF
 ```
 
 7. **Verify** — `bash "${CLAUDE_PLUGIN_ROOT}/hooks/detect-repo.sh" "$PWD"` must print `- name: <name>`. If it does not, show its output and stop; do not append a second time
-8. **Report** — `Registered <name> in <registry file>.` When called from `/review-harness`, continue that request using the verified block as the Active Repo
+8. **Report** — `Registered <name> in <registry file>.` When the user asked for it in the middle of a `/review-harness` request, continue that request with the verified block as the Active Repo
 
 ## Constraints
 

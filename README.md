@@ -5,7 +5,9 @@
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-d97757)](https://docs.claude.com/en/docs/claude-code/plugins)
 
-**Claude Code writes the code. A second agent has to approve it before it can be committed.**
+<p align="center"><b>Claude Code writes the code.<br>The plugin runs your tests itself, one independent reviewer judges the change,<br>and a hook refuses the commit until both pass.</b></p>
+
+<p align="center"><i>4 agents and 57 KB of orchestration → <b>1 reviewer and 11 rules</b>, after measuring 53 real runs. <a href="#the-diet-why-this-harness-got-thin">Why ↓</a></i></p>
 
 ```
 /plugin marketplace add yongmmin/review-harness
@@ -13,14 +15,103 @@
 /review-harness add a status filter to GET /orders
 ```
 
-A review-gated coding harness for Claude Code. You give it one line — `/review-harness "what you want"` — and the session writes a short change card for your approval, implements it test first, has one `reviewer` agent judge it, and is allowed to commit only after the plugin itself has run the tests and the reviewer has returned PASS. The workflow and the review gate are stack-neutral. Stack-specific rules live in profiles (`profiles/<name>.md`), and each run picks the profiles from the files the change touches; three ship today — `web-frontend` (TypeScript, React, Next.js), `web-api` (API servers such as NestJS, Express or FastAPI, with their ORM and migrations) and `web-common` (a change that touches frontend and API code together). Other stacks run on the generic rules, and you can add rules for your own stack with an overlay. The test step finds JavaScript, Python, Go and Rust test commands, or the `test_cmd` you register for a repo. Organisation-specific knowledge (repo structure, internal conventions) is not part of the plugin; each user prepares it on their own machine.
+## What you get
 
-How it stays light and still honest:
+| | |
+|---|---|
+| 🧾 **A change card before any code** | Why, what changes, what stays the same, what was assumed, and how "done" is checked. You approve it as its own question. |
+| 🧪 **Tests the plugin runs itself** | `run-state.sh tests run` runs your test command and records pass or fail from the exit code. Claude cannot claim a pass. |
+| 🔍 **One independent reviewer** | A separate agent judges the change against the card, your team's rules and executed evidence, and records PASS or FAIL. Risky changes (auth, payment, migrations, CI…) get the stronger model and executable probes. |
+| 🔒 **A commit gate that is a hook, not a promise** | `git commit` is refused until a test pass and a reviewer PASS both match the current files. Change one line after the review and it is reviewed again. |
+| 🧠 **Your team's knowledge in every change** | Stack profiles, your organisation's rules, each repo's own `CLAUDE.md` / rules and a ledger of past review failures are loaded before the first edit and given to the reviewer. |
+| 🙋 **You keep the decisions** | It asks before guessing, never pushes, never opens a PR, and writes the branch / PR commands for you to run. |
 
-- **One rule block, one agent.** The session follows about a dozen rules (ask first, card and approval, test first, one review) and does the work itself. The only subagent is the reviewer. Why: [docs/harness-diet.md](docs/harness-diet.md).
-- **The checks that must hold run outside the model.** The plugin runs the test command itself and records pass or fail from its exit code; a hook refuses `git commit` until that record and a reviewer PASS match the current files. See [Rules you need to know](#rules-you-need-to-know).
-- **Review strength follows risk.** `risk-tier.sh` scores each change. A risky one (auth, payment, migrations, concurrency, hooks/CI, 10+ files) gets the stronger reviewer, which runs executable probes instead of only reading code.
-- **Your knowledge still reaches the work.** Profiles, the organisation overlay, your failure-pattern ledger and each repo's own rule files are loaded before the first edit and given to the reviewer.
+```mermaid
+flowchart TD
+  A["/review-harness request"] --> C["change card<br/>why · changes · unchanged · assumptions · done when"]
+  C --> D{{"your approval"}}
+  D --> F["tests run → test first → code → static gates → tests run"]
+  F --> H["reviewer agent"]
+  H -->|"FAIL (patch): fix, tests run, re-review the fixes only"| H
+  H -->|PASS| I[["commit gate hook<br/>test pass + reviewer PASS on the current files"]]
+  I --> J["git commit · you do branch, push, PR"]
+```
+
+The workflow and the gate are stack-neutral. Stack rules live in profiles picked from the files a change touches — `web-frontend` (TypeScript, React, Next.js), `web-api` (NestJS, Express, FastAPI, ORMs, migrations) and `web-common` (both at once); other stacks run on the generic rules, and you can add your own with an overlay. The test step finds JavaScript, Python, Go and Rust test commands, or the `test_cmd` you register for a repo. Organisation-specific knowledge never ships with the plugin: each user keeps it in `~/.review-harness/`.
+
+## The diet: why this harness got thin
+
+This harness started heavy, on purpose: a planner template, a `developer` agent, a `test-runner` agent, a `reviewer` agent and a `refactor-architect`, with the main session only conducting. Using it day to day, it was **slow and expensive for what it returned**. So it was measured, and then cut — one step at a time, with each step's reasoning kept in git.
+
+**What hurt**
+
+- A feature took **37 minutes** (median of 38 runs), and a run with **no retry at all still took 31**. The pipeline itself was the cost, not the mistakes.
+- Every hand-off started a fresh agent that **re-read the code the session had just read** to write the plan. The `developer` agent alone used **82%** of all subagent tokens.
+- **58%** of runs got a reviewer FAIL, and each one **restarted the whole review**: +12 minutes per retry (31 → 43 → 78 → 268 minutes for 0, 1, 2, 3 retries).
+- On a side-by-side task, plain Claude Code solved it **3 of 3 times for $0.21 in 33 s**; the harness took **$1.63 and 287 s** — 7.8× the cost, 8.7× the time.
+- "Tests passed" was whatever the test agent reported.
+
+**What changed it**
+
+[*What I learned putting down a harness I had trimmed for a year*](https://edgelog.dev/ko/blog/harness-diet/) (EdgeLog, Dec 2026) measured five setups on the same tasks. Its best value for money was **a short rule block in `CLAUDE.md`** (2.4× plain, zero regressions in 6 runs), with a heavy harness at 5.4×. Its rule, adopted here:
+
+> What the model can do goes into a prompt. What must hold even when the model misses it is checked outside the model.
+
+**The steps** (each one PR, each one logged with its hypothesis, check and decision in [docs/harness-diet.md](docs/harness-diet.md))
+
+| Step | Cut | Checked before merge |
+|---|---|---|
+| 0 | — (baseline: 53 runs, 8 repos) | — |
+| 1 | The main session implements instead of a `developer` agent | not measured (a mistake the log records) |
+| 2 | Reviewer on `opus`/`medium` unless the change is high risk | 27 of 27 planted bugs still caught |
+| 3 | After a FAIL, re-review only the fixes, not the whole change | 14 of 14 verdicts right (wrong fixes described as fixes still failed) |
+| 4 | **Lean flow**: 11 rules, 1 agent, a change card instead of a plan template | 1330 tests; an independent review found 6 gaps, all fixed |
+
+**Before → after**
+
+| | Before | After |
+|---|---|---|
+| Agents | developer, test-runner, reviewer, refactor-architect | **reviewer** |
+| Workflow text | ~57 KB over 8 files | **~7 KB, one file of 11 rules** |
+| Plan | template with Design Check, callers, pattern, task split | **5-line change card** |
+| Subagent calls per change | 3–4, all repeated on a FAIL | **1**, plus a re-review of the fixes |
+| Test pass recorded by | the test agent's report | **the exit code of a run the plugin started** |
+| A run with no test record | gated on the review alone | **blocked** |
+
+**What was kept, and made stricter**: the commit gate, the static gates, a separate reviewer, the 3-FAIL stop. **What was dropped on purpose**: the test baseline, per-task plans for big changes, characterization tests before a refactor, the refactor proposal agent. **Not measured yet**: wall time and outcomes on real tasks under the lean flow — the next entry in the log.
+
+## What's inside
+
+**1 agent**
+
+| Agent | Job |
+|---|---|
+| `reviewer` | The only quality gate before a commit. Judges the change against the card, the rules and three evidence scripts, records its own verdict, re-reviews only the fixes after a `patch` FAIL. `fable`/`high` with probes for high risk, `opus`/`medium` otherwise. Never edits code. |
+
+**10 skills**
+
+| Group | Skill | Job |
+|---|---|---|
+| Work | `/review-harness` | The whole flow above, for a feature, bug fix, refactor or review |
+| | `/code-review` | PASS / FAIL review of the current changes, before a push or PR |
+| Git | `/git-commit` | Checks the gate, stages only the intended files, writes a Conventional Commit; never pushes |
+| | `/git-branch` | Proposes a branch name and the command, from the base you choose |
+| | `/git-pr` | Writes the PR title, body, `gh pr create` command and compare URL |
+| Knowledge | `/register-repo` | Scans a repo and adds it to your registry (stack, layout, test and check commands) after you confirm |
+| | `/search-knowledge` | Up to 3 bullets per source from your recorded knowledge |
+| | `/save-knowledge` | Records a lesson or decision, as the command or check to run next time |
+| Upkeep | `/audit-rules` | Finds rules that drifted from your repos and applies the fixes you approve |
+| | `/rtk-toggle` | Output-compression mode for the plugin's internal commands |
+
+**5 automatic hooks**
+
+| Hook | When | Job |
+|---|---|---|
+| `session-start` | session start | Summary of your knowledge and the current repo |
+| `commit-gate` | before Claude runs a git command | Refuses `commit`, `merge`, `cherry-pick`, `revert`, `am`, `rebase --continue` until the gate passes |
+| `pre-tool-use` | before a file edit | Asks you before `package.json`, configs, lock files or `.env*` are changed |
+| `post-tool-use` | after a file edit | Runs tsc + eslint on a saved TS file (or your `check_cmd`) and reports errors at once |
+| `agent-usage` | reviewer start / stop | Records the reviewer's tokens and time for `run-stats.sh` |
 
 ## Install / Update
 
@@ -77,7 +168,7 @@ With only the plugin installed, it runs on generic rules. To make it aware of yo
 | `~/.review-harness/org/categories.txt` | Extra reviewer FAIL categories for the run log, one `[a-z-]+` word per line |
 | `~/.review-harness/org/profiles/<profile>.md` | Organisation rules for one profile, in the same `## #tag` format; loaded only when that profile is selected, inside its block |
 
-To register a repo, run `/register-repo` inside it: it scans the repo's manifests (stack, layout, path alias, test and check commands), asks up to 3 questions (role, commands, team rules) and appends the block to `repos.md` only after you confirm. `/review-harness` offers it once per work tree when the repo is not registered. The other files are written by hand. `repos.md` holds one block per repo in this format:
+To register a repo, run `/register-repo` inside it: it scans the repo's manifests (stack, layout, path alias, test and check commands), asks up to 3 questions (role, commands, team rules) and appends the block to `repos.md` only after you confirm. The session start says when the current repo is not registered. The other files are written by hand. `repos.md` holds one block per repo in this format:
 
 ```markdown
 ### my-app
