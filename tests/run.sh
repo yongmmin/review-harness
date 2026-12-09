@@ -1789,8 +1789,8 @@ has "docs/hooks.md: risk-tier row" '| **`risk-tier.sh`** |' "$(cat "$ROOT/docs/h
 has "readme: risk-tier example" 'bash hooks/risk-tier.sh' "$(cat "$ROOT/README.md")"
 has "CLAUDE.md: model routing names risk tiers" 'risk-tier.sh' "$(sed -n '/^## Model Routing/,$p' "$ROOT/CLAUDE.md")"
 has "docs/hooks.md: risk-tier --paths" 'risk-tier.sh --paths <path...>' "$(cat "$ROOT/docs/hooks.md")"
-has "changelog: unreleased names git diff/show raw" 'git diff` and `git show` run raw' "$(sed -n '/^### Unreleased/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
-has "changelog: unreleased names risk-tier --paths" 'risk-tier.sh --paths' "$(sed -n '/^### Unreleased/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
+has "changelog: 0.8.0 names git diff/show raw" 'git diff` and `git show` run raw' "$(sed -n '/^### v0\.8\.0/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
+has "changelog: 0.8.0 names risk-tier --paths" 'risk-tier.sh --paths' "$(sed -n '/^### v0\.8\.0/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
 
 # --- review-context -----------------------------------------------------------------------
 rc() { (cd "$R" && bash "$H/review-context.sh" "$@" 2>&1); }
@@ -2083,7 +2083,7 @@ has "docs/skills.md: audit-rules entry" '**`/audit-rules`**' "$(cat "$ROOT/docs/
 has "docs/hooks.md: audit-rules row" '| **`audit-rules.sh`** |' "$(cat "$ROOT/docs/hooks.md")"
 has "readme: quick start row" '| `/audit-rules` |' "$(cat "$ROOT/README.md")"
 has "readme: check list line" 'bash hooks/audit-rules.sh' "$(cat "$ROOT/README.md")"
-has "changelog: audit-rules entry" 'hooks/audit-rules.sh' "$(sed -n '/^### Unreleased/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
+has "changelog: audit-rules entry" 'hooks/audit-rules.sh' "$(sed -n '/^### v0\.8\.0/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
 
 # --- run-stats: old run-log lines that still carry a removed strategy field are ignored ----
 STH="$TMP/strathome"; mkdir -p "$STH/state"
@@ -2243,7 +2243,7 @@ has "reviewer: evidence scripts come first" '## Evidence First' "$RV"
 has "reviewer: [convention] FAIL quotes the rule" 'FAIL `[convention]` quoting the rule as `file:line`' "$RV"
 has "docs/hooks.md: repo-rules row" '| **`repo-rules.sh`** |' "$(cat "$ROOT/docs/hooks.md")"
 has "readme: repo-rules line" 'repo-rules.sh' "$(cat "$ROOT/README.md")"
-has "changelog: repo-rules entry" 'hooks/repo-rules.sh' "$(sed -n '/^### Unreleased/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
+has "changelog: repo-rules entry" 'hooks/repo-rules.sh' "$(sed -n '/^### v0\.8\.0/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
 has "CLAUDE.md: rules line names repo-rules.sh" 'hooks/repo-rules.sh' "$(grep '^- Reviewer rules' "$ROOT/CLAUDE.md")"
 
 echo "passed: $PASS  failed: $FAIL"
