@@ -1,7 +1,7 @@
 #!/bin/bash
 # run-stats.sh [--repo <id|name>] [--since <days>] — summary (first-review PASS rate, attempts, FAIL rate and
 # categories, overrides, limit hits; when runs carry agent data, median tokens and active minutes per run and a
-# per-agent split — subagents only) of the run log that run-state.sh appends to
+# per-agent split; when runs carry main-session data, its tokens and the whole run's weighted cost) of the run log that run-state.sh appends to
 # ~/.review-harness/state/runs.jsonl (one line per finished run, all repos). Reads only.
 # run-stats.sh --estimate <workflow> [--repo <id|name>] — one line with the expected wall time of a run of
 # that workflow, from finished (`done`) runs: this repo's (default: the current work tree) when it has 5 or
@@ -68,6 +68,7 @@ jq -Rnr --arg repo "$REPO" --arg since "$SINCE" --argjson now "$(date +%s)" '
    | .verdicts = [(.verdicts // [])[] | if type == "string" then {v: .} else . end]] as $runs
   | ($runs | stats) as $all
   | [$runs[] | select((.agents // []) != [])] as $ag
+  | [$runs[] | select(.main != null)] as $mn
   | "runs: \($all.runs) (repo: \(if $repo == "" then "all" else $repo end), since: \(if $since == "" then "all" else "\($since)d" end))",
     if $all.runs == 0 then empty else
       "first review PASS: \($all.first)",
@@ -76,7 +77,13 @@ jq -Rnr --arg repo "$REPO" --arg since "$SINCE" --argjson now "$(date +%s)" '
       "FAIL categories: \($all.cats)",
       "override rate: \($all.override)",
       "limit reached: \($all.limit)",
-      # agents = one entry per agent type of a run (run-state.sh log_run); main-session tokens are not measured
+      "wall time per run: median \(median($runs | map(.duration_s // 0)) / 60 | r0) min (start to done, waiting for your answers included)",
+      # main = the main session tokens since the run started (run-transcript.sh + run-state.sh log_run)
+      if $mn == [] then empty else
+        "main session per run: median \(median($mn | map(.main | tok)) | r0) tokens, \(median($mn | map(.main.out // 0)) | r0) output (\($mn | length) runs with main-session data)",
+        "weighted cost per run (main session + subagents): median \(median($mn | map((.main | wtok) + ([(.agents // [])[] | wtok] | add // 0))) | r0) input-equivalent tokens"
+      end,
+      # agents = one entry per agent type of a run (run-state.sh log_run)
       if $ag == [] then empty else
         "tokens per run (subagents only): median \(median($ag | map([.agents[] | tok] | add)) | r0) total, \(median($ag | map([.agents[].out // 0] | add)) | r0) output (\($ag | length) runs with agent data)",
         "weighted cost per run (subagents only): median \(median($ag | map([.agents[] | wtok] | add | r0)) | r0) input-equivalent tokens (cache read x0.1, cache write x1.25, output x5)",
@@ -87,5 +94,5 @@ jq -Rnr --arg repo "$REPO" --arg since "$SINCE" --argjson now "$(date +%s)" '
       end,
       "by workflow:",
       ($runs | group_by(.workflow) | .[] | (stats) as $w
-        | "  \(.[0].workflow // "?"): runs \($w.runs) · attempts before PASS \($w.to_pass) · FAIL \($w.fail) · override \($w.override) · limit \($w.limit) · FAIL categories \($w.cats)")
+        | "  \(.[0].workflow // "?"): runs \($w.runs) · attempts before PASS \($w.to_pass) · FAIL \($w.fail) · override \($w.override) · limit \($w.limit) · FAIL categories \($w.cats) · median wall \(median(map(.duration_s // 0)) / 60 | r0) min")
     end' "$LOG"

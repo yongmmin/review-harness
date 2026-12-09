@@ -2,7 +2,7 @@
   "name": "review-harness",
   "displayName": "review-harness",
   "description": "A lean, review-gated coding harness for Claude Code. A change card you approve, test first, tests the plugin runs itself, one independent reviewer, and a commit blocked until both pass.",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "author": {
     "name": "yongmmin"
   },

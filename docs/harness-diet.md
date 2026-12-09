@@ -150,6 +150,14 @@ The target is not plain's price.
 - Left for a later step: `extract-constraints.sh` and `audit-rules.sh` still know the removed agent names, and
   the tag tables in `constraints.md`, the profiles and `docs/hooks.md` still name them.
 
+### Measurement for steps 1–4 (2026-12-09)
+
+Before this, the run log held subagent tokens only. After step 4 the session does the work, so "tokens per run" would
+have fallen to the reviewer's share whatever the real cost. Runs now also carry `main` (the session's own tokens since
+the run started) and `run-stats.sh` prints the whole run's weighted cost; that is the figure to compare against the
+baseline's subagent cost, with the caveat that the baseline never counted its own main session. The expected time
+at approval is back, from lean-flow runs only.
+
 ## Candidates
 
 Largest expected effect first. Each becomes a step entry when its PR opens.
