@@ -26,17 +26,15 @@ Detailed description moved out of the [README](../README.md). The reference docu
 
 | Operation | Plugin behaviour |
 |---|---|
-| **Branch creation** | The user calls `/git-branch` → the plugin (1) lists existing branches with `git branch -a` (read-only), (2) selects a base via `AskUserQuestion` (main / stage / production, etc.), (3) asks for the new name, (4) prints the `git checkout -b <name>` command. **Never runs it** |
+| **Branch creation** | Never by the plugin. The user runs `git checkout -b <name>`, or asks Claude to |
 | **Commit** | **Runs automatically** when `run-state.sh check` passes (a reviewer PASS record for the current work tree and no blocking test result, or a recorded user override. Conventional Commit). `commit-gate.sh` blocks `git commit` with the same check |
 | **Push** | **Never runs automatically**. The user runs `git push -u origin <branch>` themselves |
-| **PR creation** | The user calls `/git-pr` → the plugin prints the title + body + `gh pr create` command + prefilled URL. **Never runs `gh`** |
+| **PR creation** | Never by the plugin. The user runs `gh pr create`, or asks Claude to |
 
 ### Trigger phrases
 
 | User input | Plugin response |
 |---|---|
-| `/git-branch` | Lists existing branches → selects a base → asks for the name → prints the command |
-| `/git-pr` | Prints the body + URL |
 | `"push it"` | Politely declines + shows only the recommended command |
 
 ## 22 Hooks

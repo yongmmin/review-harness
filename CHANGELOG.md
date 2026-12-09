@@ -2,6 +2,10 @@
 
 This plugin is a rebuild that carries over the Harness Engineering principles of the earlier `front-agent` (a generic React/Next plugin).
 
+### v0.9.4 (2026-12-09) — `/git-branch` and `/git-pr` removed
+
+- Diet step 8: both skills are removed; they were barely used, and the session ran `git` / `gh` itself when asked. The flow and `/git-commit` now name `git checkout -b`, `git push -u origin` and `gh pr create` as the user's next steps. Skills 9 → 7. An organisation overlay for either skill is no longer read: move its rules into the `review-harness` overlay
+
 ### v0.9.3 (2026-12-09) — `/audit-rules` removed
 
 - Diet step 7: `skills/audit-rules/` and `hooks/audit-rules.sh` are removed. No session had called them. Skills 10 → 9, hook scripts 23 → 22

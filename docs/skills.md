@@ -18,7 +18,7 @@ Detailed description moved out of the [README](../README.md). The reference docu
 10. **Commit** — `/git-commit`, then `run-state.sh done`; branch, push and PR stay with the user
 11. **Lessons** — offer `/save-knowledge`, written as the command or check to run next time
 
-## 9 Skills
+## 7 Skills
 
 The entry point + auxiliary commands. All can be called as `/<skill-name>`. Every skill has the organisation overlay injected at load via `hooks/org-overlay.sh skills <name>` (if absent, only the generic rules apply).
 
@@ -37,65 +37,17 @@ The entry point + auxiliary commands. All can be called as `/<skill-name>`. Ever
 
 - **`/code-review`** — 4 general categories (correctness/performance/design/scope). Outputs PASS/FAIL. The organisation overlay can add FAIL gates
 
-### Git (3) — **all user-driven**
+### Git (1)
 
-- **`/git-branch`** — lists existing branches → selects a base (main/stage/production, etc.) → asks for the name → prints the `git checkout -b` command. **Never runs it**
 - **`/git-commit`** — runs automatically when `run-state.sh check` passes (a reviewer PASS record for the current work tree and no failed or unconfirmed test result, or a recorded user override). Generates a Conventional Commit message, protects .npmrc/.env, forbids --no-verify
-- **`/git-pr`** — generates the title + body + `gh pr create` command + prefilled GitHub compare URL. **Never runs `gh`**
 
 ### Plugin operations (1)
 
 - **`/rtk-toggle`** (`/review-harness:rtk-toggle`) — toggles the output compression mode of plugin-internal Bash calls (off/standard/aggressive/git-only). No effect on other projects (plugin-scoped)
 
-## Git steps (user-triggered)
+## Git steps (user-driven)
 
-After the work is complete, the user explicitly:
-
-```
-/git-branch
-```
-→ The plugin lists the current branches → selects a base via AskUserQuestion (main/stage/production, etc.) → asks for the new name → prints the command (the user runs it themselves)
-
-```
-git push -u origin <branch>
-```
-→ The user does this themselves
-
-```
-/git-pr
-```
-→ The plugin prints the title + body + `gh pr create ...` command + prefilled GitHub compare URL (the user copies and runs it)
-
-## `/git-pr` output
-
-### Included automatically in the PR body
-
-- **Summary** — why (up to 4 bullets)
-- **Changed Areas** — where (folders/modules)
-- **Test Plan** — checkboxes
-- **QA** — only when the organisation overlay requires it (e.g. QA document update details)
-- **Related** — Issue / Plan links
-
-### Example output
-
-```
-## PR Ready
-
-### Title
-feat: add user-login-form with React Hook Form
-
-### Body
-<full markdown>
-
-### Command to run (copy-paste)
-gh pr create --base main --head feat/user-login-form ...
-
-### Prefilled URL (browser fallback)
-https://github.com/<owner>/<repo>/compare/main...feat/user-login-form?expand=1&title=...&body=...
-
-### Reminders
-- Push the branch first if you haven't: git push -u origin feat/user-login-form
-```
+After the commit the plugin stops. Branch, push and PR are yours: run `git checkout -b <branch>`, `git push -u origin <branch>` and `gh pr create`, or ask Claude to run them.
 
 ## 1 Agent
 

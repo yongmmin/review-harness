@@ -53,7 +53,7 @@ Anything printed above is organisation-specific and is part of this skill; where
 
 Conventional Commit: `<type>(<scope>): <subject>`, subject at most 70 characters in the imperative, a short body that says why, and the trailer `Co-Authored-By: Claude <noreply@anthropic.com>`. Follow the repo's own commit convention where it differs (its rule files, or `git log`).
 
-After the commit, report the branch, the short hash, the first line of the message and the files, and that pushing and `/git-pr` are the user's next steps.
+After the commit, report the branch, the short hash, the first line of the message and the files, and that pushing and opening a PR are the user's next steps.
 
 ---
 

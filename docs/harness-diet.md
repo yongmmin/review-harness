@@ -221,6 +221,20 @@ at approval is back, from lean-flow runs only.
   size and age). The ledger's 3072-byte limit stays in `constraints.md`; nothing checks it now.
 - Decision: kept.
 
+## Step 8 — `/git-branch` and `/git-pr` removed (2026-12-09)
+
+- Why: called 0–1 times in the same three-week count as step 7. When the user wanted a branch or a PR they asked the
+  session ("make a branch and commit", "open the PR") and it ran `git` and `gh` itself, so the two skills, and the
+  organisation rules attached to them, were never applied.
+- Change: `skills/git-branch/` and `skills/git-pr/` removed (290 lines). The flow's last rule, `/git-commit` and the
+  docs now name the plain commands (`git checkout -b`, `git push -u origin`, `gh pr create`). The old symlink cleanup
+  in `install.sh` keeps the names. Skills 9 → 7.
+- The organisation rules move, outside this repo: the integration branch names and the QA section a `qa_blocking`
+  repo's PR body needs go into the `/review-harness` overlay, next to its push/PR rules, which the session already
+  reads; the two old overlay files go to the overlay's `retired/` folder.
+- Lost on purpose: a branch-name prompt with a base picker, and a ready-made compare URL.
+- Decision: kept.
+
 ## Candidates
 
 Largest expected effect first. Each becomes a step entry when its PR opens.
