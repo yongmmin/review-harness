@@ -182,6 +182,25 @@ at approval is back, from lean-flow runs only.
   29.6–48.3 minutes above.
 - Decision: kept, pending the next runs.
 
+## Step 6 — tests stop pinning the wording of rules and docs (2026-12-09)
+
+- Why: maintenance. Of the suite's 917 assertion lines, about 170 read markdown, and many of those only checked that
+  a sentence was still there: a rule's wording, a README example, a changelog entry, a sentence that had been
+  removed. They never show that the model follows a rule, and every rewording broke them (the lean flow had to
+  touch 175).
+- Kept: what a script or another file depends on. Commands and flags the rules tell the session to run
+  (`run-state.sh" tests run`, `--estimate`, the verdict command), section headings another file names
+  (`## Re-review`, `## The Card Is the Contract`, `## Contract`), the reviewer's output formats (the issue route,
+  `probes: N run, K failed`), model and effort values in spawn rules, the reviewer's tool list, references to removed
+  files and agents, the skill size cap, and the hook and skill counts.
+- Changed: the per-script `docs/hooks.md` row checks and the `docs/skills.md` entry checks became two loops over
+  every hook and skill, so a new script without a doc row now fails (before, only the 6 pinned ones did).
+- Removed: 85 lines (wording of rules, README and docs, changelog entries, sentences already deleted, two checks
+  that passed trivially because the line they grepped was gone). Assertion lines 917 → 847; assertions run 1,342 →
+  1,302 with the loops.
+- Not changed: run time (83 s before and after: the time is in the script tests, which all stay).
+- Decision: kept.
+
 ## Candidates
 
 Largest expected effect first. Each becomes a step entry when its PR opens.
