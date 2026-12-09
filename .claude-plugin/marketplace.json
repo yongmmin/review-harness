@@ -8,7 +8,7 @@
       "name": "review-harness",
       "description": "Lean review-gated coding for Claude Code: change card → test first → plugin-run tests → one reviewer; no commit until both pass",
       "source": ".",
-      "version": "0.9.0"
+      "version": "0.9.1"
     }
   ]
 }

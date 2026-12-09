@@ -6,8 +6,8 @@
 # against HEAD. Changed paths include deleted files; added lines are the diff's `+` lines.
 #   high    any of: a changed path (both sides of a move), or an added line of a file that is neither a doc nor a
 #           dependency file, holds an auth/session, payment, concurrency or parser word; a path under migration(s)/ or
-#           ending in .sql; a path under the root hooks/ or .github/workflows/, or a file name holding the word gate(s);
-#           10 or more changed files
+#           ending in .sql; a path under the root hooks/ or .github/workflows/, or a file name holding the word gate(s). The
+#           number of changed files alone never makes a change high
 #   normal  no high rule and a dependency file changed (`reason: dependency change`, also listed under high)
 #   low     no high rule, no dependency file, at least one changed file, and either only docs or tests changed (docs,
 #           images under docs/, *.test.*, *.spec.*, __tests__/, test/, tests/) or at most 2 files with at most 30 added
@@ -24,7 +24,7 @@
 # read and no line is scanned; git runs only to find the repo root. Each argument is split at commas; backticks,
 # surrounding blanks and leading ./ are dropped, an absolute path under the repo root ($PWD outside a repo) is made
 # relative, and empty entries are dropped. high and normal follow the path rules above (path words, migration,
-# hook/workflow/gate, 10+ paths, dependency file); low with at most 3 paths (`reason: small plan: N paths`); normal
+# hook/workflow/gate, dependency file); low with at most 3 paths (`reason: small plan: N paths`); normal
 # otherwise.
 # Reads only; the real index is never written. Needs git ≥ 2.25.
 # Exit: 0, or 2 on a usage error (--paths with no path included), outside a git repo, or when an internal git command
@@ -101,7 +101,6 @@ score() { LC_ALL=C awk -v paths="$PATHS" '
     for (r = 1; r <= nw; r++) if (r in hit) out = out "reason: " label[r] " " hit[r] "\n"
     if (mig != "") out = out "reason: migration path " mig "\n"
     if (ctl != "") out = out "reason: hook, workflow or gate path " ctl "\n"
-    if (files >= 10) out = out "reason: " files " files changed\n"
     if (out != "") { printf "high\n%s%s", out, dep; exit }
     if (dep != "") { printf "normal\n%s", dep; exit }
     if (paths) { print (files <= 3 ? "low\nreason: small plan: " files " paths" : "normal"); exit }
