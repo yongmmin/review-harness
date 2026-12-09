@@ -2,7 +2,7 @@
 
 This plugin is a rebuild that carries over the Harness Engineering principles of the earlier `front-agent` (a generic React/Next plugin).
 
-### Unreleased
+### v0.8.0 (2026-12-09) — lean flow (breaking)
 
 **Diet step 4: lean flow — one rule block, one agent, tests the plugin runs itself**
 
