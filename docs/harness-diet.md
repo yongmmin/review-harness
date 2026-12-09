@@ -201,6 +201,26 @@ at approval is back, from lean-flow runs only.
 - Not changed: run time (83 s before and after: the time is in the script tests, which all stay).
 - Decision: kept.
 
+## Step 7 — `/audit-rules` removed: never used (2026-12-09)
+
+- Why: maintenance. A count of every Claude session on the author's machine (the plugin's own development sessions
+  left out, about three weeks) found no call of `/audit-rules` or `hooks/audit-rules.sh`. It was the largest unused
+  part: a 220-line script, a skill and 160 lines of tests.
+- Change: `skills/audit-rules/`, `hooks/audit-rules.sh` and their tests removed; README, `docs/skills.md`,
+  `docs/hooks.md` and the ledger note in `constraints.md` updated. Skills 10 → 9, hook scripts 23 → 22.
+- Looked at and kept, with the reason:
+  - `/search-knowledge`, `/save-knowledge`: never called, but an unused skill costs only its description (about
+    200 tokens a session for both), the knowledge files they serve were read directly 16 times, and knowledge stays
+    by decision.
+  - `/register-repo`, `/rtk-toggle`: setup steps for a new user; one user's count cannot judge them.
+  - `find-consumers.sh`: never called, because no change in that period touched an API another repo uses. It is the
+    tool for exactly that check.
+  - `/git-branch`, `/git-pr`: called 0–1 times, but the user's organisation overlay customises both (integration
+    branch names, a QA section in PR bodies). Left for the user to decide.
+- Lost on purpose: the drift report (stale stack versions in the registry, version-bound or duplicate rules, ledger
+  size and age). The ledger's 3072-byte limit stays in `constraints.md`; nothing checks it now.
+- Decision: kept.
+
 ## Candidates
 
 Largest expected effect first. Each becomes a step entry when its PR opens.

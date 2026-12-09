@@ -12,7 +12,7 @@
 > | `#failure-patterns` | reviewer — the per-user ledger `~/.review-harness/failure-patterns.md` (honours `REVIEW_HARNESS_HOME`), not this file; its path reaches the reviewer as a `ledger: <path>` line. Developer gets its entries in the checklist, without the path |
 > | `#org` | developer, reviewer, refactor-architect — organisation-specific rules, read from `~/.review-harness/org/constraints.md` (absent when no organisation overlay is installed) |
 >
-> **Ledger** (`failure-patterns.md`): the reviewer and the orchestrator's LIMIT step append repeatable AI mistakes under its `## #failure-patterns` heading (a new file starts with that heading). Format and scope: `agents/reviewer.md` → Ledger. Keep it under 3072 bytes (`/audit-rules` reports the size and entries older than 90 days): merge similar rules, and move a lesson about one repo into that repo's own rule files.
+> **Ledger** (`failure-patterns.md`): the reviewer and the orchestrator's LIMIT step append repeatable AI mistakes under its `## #failure-patterns` heading (a new file starts with that heading). Format and scope: `agents/reviewer.md` → Ledger. Keep it under 3072 bytes: merge similar rules, and move a lesson about one repo into that repo's own rule files.
 
 ---
 

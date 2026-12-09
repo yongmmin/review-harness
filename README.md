@@ -90,7 +90,7 @@ This harness started heavy, on purpose: a planner template, a `developer` agent,
 |---|---|
 | `reviewer` | The quality gate before Claude commits. Judges the change against the card, the rules and three evidence scripts, records its own verdict, re-reviews only the fixes after a `patch` FAIL. `fable`/`high` with probes for a high-risk first review, `opus`/`medium` otherwise and for every re-review. Never edits code. |
 
-**10 skills**
+**9 skills**
 
 | Group | Skill | Job |
 |---|---|---|
@@ -102,8 +102,7 @@ This harness started heavy, on purpose: a planner template, a `developer` agent,
 | Knowledge | `/register-repo` | Scans a repo and adds it to your registry (stack, layout, test and check commands) after you confirm |
 | | `/search-knowledge` | Up to 3 bullets per source from your recorded knowledge |
 | | `/save-knowledge` | Records a lesson or decision, as the command or check to run next time |
-| Upkeep | `/audit-rules` | Finds rules that drifted from your repos and applies the fixes you approve |
-| | `/rtk-toggle` | Output-compression mode for the plugin's internal commands |
+| Upkeep | `/rtk-toggle` | Output-compression mode for the plugin's internal commands |
 
 **5 automatic hooks**
 
@@ -198,7 +197,6 @@ bash hooks/find-consumers.sh userName                    # from a repo: the othe
 bash hooks/static-gates.sh                               # from a repo: grep-decidable review rules on the current change (reads only)
 bash hooks/risk-tier.sh                                  # from a repo: low / normal / high for the current change, with reasons (reads only)
 bash hooks/review-context.sh                             # from a repo: changed files, changed symbols, their callers, changed tests (reads only)
-bash hooks/audit-rules.sh                                # rule drift: stale registry versions, version-bound or duplicate rules, budget, ledger (reads only)
 bash hooks/repo-rules.sh src/a.ts ../api/src/b.ts         # each touched repo's rule files and the docs they link to (reads only)
 ```
 
@@ -215,7 +213,6 @@ Open Claude Code in your project directory:
 | `/git-branch` | Suggest a branch name and the `git checkout -b` command (you run it) |
 | `/git-pr` | Write the PR title, body and `gh pr create` command (you run it) |
 | `/rtk-toggle` | Change the output-compression mode for the plugin's internal commands |
-| `/audit-rules` | Find rules that drifted from your repos (stale versions, version-bound or duplicate rules, budget, ledger) and apply the fixes you approve |
 
 Requests can be written in any language. Output compression: rtk is on by default (`standard`) when the `rtk` binary is installed, otherwise off, with no question; `/rtk-toggle` changes it.
 
@@ -300,8 +297,8 @@ If a run is interrupted, the next `/review-harness` asks whether to resume it or
 
 ## More documentation
 
-- [docs/skills.md](docs/skills.md) — the 10 skills, the `/review-harness` flow, `/git-pr` output, agents
-- [docs/hooks.md](docs/hooks.md) — the 23 hook scripts, git policy, config-file protection and how to remove it, constraints, RTK, overlay and knowledge layout
+- [docs/skills.md](docs/skills.md) — the 9 skills, the `/review-harness` flow, `/git-pr` output, agents
+- [docs/hooks.md](docs/hooks.md) — the 22 hook scripts, git policy, config-file protection and how to remove it, constraints, RTK, overlay and knowledge layout
 - [CHANGELOG.md](CHANGELOG.md) — version history
 - [docs/harness-diet.md](docs/harness-diet.md) — the diet log: what was removed, why, and the numbers before and after
 - [skills/review-harness/SKILL.md](skills/review-harness/SKILL.md) — the workflow definition used at runtime; the parts one path needs (plan template, bugfix, retry loop, …) sit in sibling `skills/review-harness/*.md` files it reads only on that path
