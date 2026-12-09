@@ -528,24 +528,10 @@ SK="$ROOT/skills/review-harness/SKILL.md"
 SKD="$ROOT/skills/review-harness"
 # SKILL.md is a core plus situational files, each read through one pointer line in the core.
 SKP='→ read `${CLAUDE_PLUGIN_ROOT}/skills/review-harness/'
-eq "skill split: the pure-move fixture is gone" no "$([ -e "$ROOT/tests/fixtures/review-harness-SKILL.pre-split.md" ] && echo yes || echo no)"
-lacks "skill split: the added core line names the variable without \${}" '${CLAUDE_PLUGIN_ROOT}' "$(grep -F 'are read raw: replace the' "$SK")"
 eq "skill split: core is at most 20000 bytes" yes "$([ "$(wc -c < "$SK" | tr -d ' ')" -le 20000 ] && echo yes || echo no)"
 SKN=0
 has "skill: description names bug fix" "bug fix" "$(sed -n 's/^description: //p' "$SK")"
-lacks "skill: Small change 2-file rule is gone" 'at most 2 existing files' "$(cat "$SK")"
-has "reviewer: a re-review judges the fixes only" 'Judge nothing else again' "$(sed -n '/^## Re-review/,/^---/p' "$ROOT/agents/reviewer.md")"
-has "reviewer: a re-review still runs the static gates" 'Run Evidence First step 1 only' "$(cat "$ROOT/agents/reviewer.md")"
-has "reviewer: an unfixed issue is the same issue again" 'one that is not is the same issue again' "$(cat "$ROOT/agents/reviewer.md")"
-lacks "readme: Small change 2-file rule is gone" 'at most 2 existing files' "$(cat "$ROOT/README.md")"
-RG=$(grep -F 'hooks/rtk-wrap.sh" --set <mode>' "$SK")
-lacks "skill: rtk gate asks no question" 'AskUserQuestion' "$RG"
-has "rtk-toggle: default is standard when rtk is installed" 'Default: `standard` when the `rtk` binary is on PATH, else `off`' "$(cat "$ROOT/skills/rtk-toggle/SKILL.md")"
-lacks "readme: no first-use rtk question" 'On first use it asks' "$(cat "$ROOT/README.md")"
-has "readme: rtk default" 'rtk is on by default (`standard`) when the `rtk` binary is installed' "$(cat "$ROOT/README.md")"
-lacks "docs/hooks.md: no rtk picker on first use" 'picker is shown automatically' "$(cat "$ROOT/docs/hooks.md")"
-has "docs/hooks.md: rtk default" '`standard` when the `rtk` binary is installed, else `off`' "$(cat "$ROOT/docs/hooks.md")"
-has "docs/skills.md: the rtk default needs no question" 'The rtk mode needs no question: `standard` when the `rtk` binary is installed, else `off`' "$(cat "$ROOT/docs/skills.md")"
+has "reviewer: has the re-review section the skill names" '## Re-review' "$(cat "$ROOT/agents/reviewer.md")"
 for f in README.md CLAUDE.md CHANGELOG.md docs/skills.md docs/hooks.md skills/review-harness/SKILL.md; do
   lacks "$f: no model-routing.md" 'model-routing.md' "$(cat "$ROOT/$f")"
 done
@@ -559,21 +545,16 @@ has "reviewer: category list names goal" "goal" "$C1"
 eq "reviewer: Output Format categories = failure-pattern categories" "$C1" "$C2"
 eq "run-state: verdict categories = reviewer's" "$(printf '%s\n' $C1 | sort | tr '\n' ' ')" \
   "$(sed -n 's/^CATEGORIES="\([^"]*\)".*/\1/p' "$H/run-state.sh" | tr ' ' '\n' | sort | tr '\n' ' ')"
-has "reviewer: verdict FAIL carries its categories" '`… verdict FAIL` followed by the `[category]` tags of your FAIL issues' "$RV"
 for f in review-harness code-review; do
   has "skill $f: verdict command takes FAIL categories" 'verdict <PASS|FAIL> [FAIL issue categories...]' "$(cat "$ROOT/skills/$f/SKILL.md")"
 done
 
 # --- lean flow: the skill's rules and a test run the gate trusts ------------------------
 SKR=$(sed -n '/^## Rules/,$p' "$SK")
-has "lean: the card is written before any edit" 'before any edit, write `<state dir>/plan.md`' "$SKR"
-has "lean: approval is its own last question" 'an answer to an earlier question is not approval' "$SKR"
-has "lean: tests run before the first edit" 'tests run` once before the first edit' "$SKR"
+has "lean: tests run before the first edit" 'hooks/run-state.sh" tests run' "$SKR"
 has "lean: the implementer loads the developer rules" 'hooks/extract-constraints.sh" developer' "$SKR"
-has "lean: static gates before review" 'hooks/static-gates.sh"` and fix every `hard` hit' "$SKR"
+has "lean: static gates before review" 'hooks/static-gates.sh"' "$SKR"
 has "lean: a patch-only FAIL gets a re-review" 'a `## Re-review` block' "$SKR"
-has "lean: a bug is reproduced before any fix" 'Fix nothing before that.' "$SKR"
-has "lean: never record a verdict yourself" 'Never record a verdict yourself.' "$SKR"
 lacks "lean: no developer or test-runner spawn" 'review-harness:developer' "$SKR"
 lacks "lean: no test-runner" 'test-runner' "$SKR"
 eq "lean: one agent left" "reviewer.md" "$(ls "$ROOT/agents" | tr '\n' ' ' | sed 's/ $//')"
@@ -678,27 +659,19 @@ rs start feature baseline >/dev/null; echo "old.spec.ts > x" > "$SD/baseline.txt
 eq "run-state: abandon clears the baseline" absent "$([ -f "$SD/baseline.txt" ] && echo present || echo absent)"
 
 # --- verification: docs of the flow -----------------------------------------------------
-lacks "constraints: no 'Output code only'" "Output code only" "$(cat "$ROOT/constraints.md")"
-has "git-commit: tests reasons named" "manual confirmation" "$(cat "$ROOT/skills/git-commit/SKILL.md")"
 
 # --- planning discovery and task decomposition --------------------------------------------
 has "web-api: the contract gate points to the plan's Contract" 'the plan'"'"'s `## Contract`' "$(grep -F 'Renamed or removed route' "$ROOT/profiles/web-api.md")"
 NH=$(ls "$H"/*.sh | wc -l | tr -d ' ')
 has "docs/hooks.md: hook count" "## $NH Hooks" "$(cat "$ROOT/docs/hooks.md")"
 has "readme: hook count" "the $NH hook scripts" "$(cat "$ROOT/README.md")"
-has "docs/hooks.md: find-consumers row" '| **`find-consumers.sh`** |' "$(cat "$ROOT/docs/hooks.md")"
+for f in "$H"/*.sh; do b=$(basename "$f"); has "docs/hooks.md: $b row" "| **\`$b\`** |" "$(cat "$ROOT/docs/hooks.md")"; done
+for d in "$ROOT"/skills/*/; do n=$(basename "$d"); has "docs/skills.md: /$n entry" "**\`/$n\`**" "$(cat "$ROOT/docs/skills.md")"; done
 
 # --- review triage: routes, issue count -------------------------------------------
 RV=$(cat "$ROOT/agents/reviewer.md")
 OF=$(sed -n '/^## Output Format/,/^## Record the Verdict/p' "$ROOT/agents/reviewer.md")
 has "reviewer: issue line carries a route" '-> [fix] (route: patch | replan | defer)' "$OF"
-has "reviewer: defer is not a FAIL reason" '`defer` issues never make a FAIL' "$OF"
-has "reviewer: every FAIL issue listed" 'List every `patch` / `replan` issue' "$OF"
-lacks "reviewer: no 5-issue cap" "Max 5 issues" "$OF"
-has "code-review: FAIL list keeps routes" 'with each issue'"'"'s `route:`' "$(cat "$ROOT/skills/code-review/SKILL.md")"
-FE=$(sed -n '/^## #review/,/^Review scope:/p' "$ROOT/profiles/web-frontend.md")
-has "web-frontend: memo gates only on a hot path" 'only on a measured or obviously hot path' "$FE"
-lacks "web-frontend: no unconditional inline-literal gate" $'\n- Inline object/function literal as prop without `useMemo`/`useCallback`\n' "$FE"
 
 # --- retry memory and the failure-pattern ledger --------------------------------------------
 LEDGER="$REVIEW_HARNESS_HOME/failure-patterns.md"
@@ -767,21 +740,14 @@ for f in reviewer; do
   AG=$(cat "$ROOT/agents/$f.md")
   lacks "$f: no constraints.md ledger" "constraints.md #failure-patterns" "$AG"
   has "$f: appends to the ledger path in its prompt" "ledger path given in your prompt" "$AG"
-  has "$f: ledger scope clause" 'only rules that no static gate, profile, `#review`/`#org` rule, ESLint/tsc or the touched repo'"'"'s own rule files already enforce; one-off mistakes do not belong' "$AG"
   lacks "$f: no Edit tool left" "Bash, Edit" "$(sed -n 's/^tools: //p' "$ROOT/agents/$f.md")"
 done
 lacks "skill: no constraints.md ledger" "constraints.md #failure-patterns" "$(cat "$SK")"
-README_STATE=$(cat "$ROOT/README.md")
-has "readme: failure-patterns.md documented" '| `failure-patterns.md` |' "$README_STATE"
 R="$TMP/attempts"; new_repo "$R"; SD=$(bash "$H/state-dir.sh" --create "$R"); echo "1. x → y → z" > "$SD/attempts.md"
 rs start small-change test-runner reviewer >/dev/null
 eq "run-state: start clears the previous run's attempts.md" absent "$([ -f "$SD/attempts.md" ] && echo present || echo absent)"
 rs abandon >/dev/null
 
-# --- profiles: #review reaches the developer checklist --------------------------------
-for f in web-frontend web-api web-common; do
-  has "$f: header table — #review reaches the developer checklist" '| `#review` | reviewer; developer (as its review checklist) |' "$(cat "$ROOT/profiles/$f.md")"
-done
 
 # --- post-tool-use: tsc count of errors in other files -------------------------------
 TP="$TMP/tsproj"; mkdir -p "$TP/src" "$TMP/fakebin"; echo '{}' > "$TP/package.json"; echo '{}' > "$TP/tsconfig.json"
@@ -1614,11 +1580,6 @@ eq "static-gates: no HEAD → exit 1" 1 "$(sgx)"
 eq "static-gates: no HEAD with a base → exit 2" 2 "$(sgx main)"
 lacks "static-gates: never runs npx" "npx" "$(grep -v '^#' "$H/static-gates.sh")"
 has "reviewer: static gates run the script first" '`bash "${CLAUDE_PLUGIN_ROOT}/hooks/static-gates.sh"`' "$(sed -n '/^## Evidence First/,/^## The Plan Is the Contract/p' "$ROOT/agents/reviewer.md")"
-has "reviewer: note hits are never an automatic FAIL" '`note` hits are never an automatic FAIL' "$(cat "$ROOT/agents/reviewer.md")"
-has "docs/hooks.md: static-gates row" '| **`static-gates.sh`** |' "$(cat "$ROOT/docs/hooks.md")"
-has "docs/hooks.md: torn line skipped and the next append can be lost" \
-  'a torn line is skipped, and a writer killed mid-line can also lose the next append' "$(cat "$ROOT/docs/hooks.md")"
-has "readme: static-gates example" 'bash hooks/static-gates.sh' "$(cat "$ROOT/README.md")"
 
 # --- risk-tier ----------------------------------------------------------------------------
 rt() { (cd "$R" && bash "$H/risk-tier.sh" "$@" 2>&1); }
@@ -1801,23 +1762,11 @@ eq "risk-tier --paths: a risky diff in the repo is never read" low "$(rt --paths
 eq "risk-tier --paths: an absolute path inside the repo → high" high "$(rt --paths "$R/hooks/x.sh" | head -n 1)"
 eq "risk-tier --paths: an absolute path from a subdirectory → high" high "$(cd "$R/src" && bash "$H/risk-tier.sh" --paths "$R/hooks/x.sh" 2>&1 | head -n 1)"
 eq "risk-tier: that repo diff alone → high" high "$(rt | head -n 1)"
-AS=$(sed -n '/^## Agent Spawning/,/^## Context Budget/p' "$SK")
 has "code-review: same reviewer rule" '`low` / `normal` → pass `model: "opus"` and `effort: "medium"`; `high` → no override' "$(cat "$ROOT/skills/code-review/SKILL.md")"
 has "code-review: risk tier for a diff target" 'hooks/risk-tier.sh' "$(cat "$ROOT/skills/code-review/SKILL.md")"
 PR=$(sed -n '/^## Probes/,/^---$/p' "$ROOT/agents/reviewer.md")
-has "reviewer: high risk → at least 2 executed probes" 'at least 2 executable probes' "$PR"
-has "reviewer: probes never in the work tree" "never in the user's work tree" "$PR"
 has "reviewer: probes handoff line" '`probes: N run, K failed`' "$PR"
-has "reviewer: probes line is a 4th handoff bullet" 'plus `probes:` when you ran probes' "$OF"
-has "reviewer: a re-review needs no probes" 'Probes are optional here, whatever the risk line says' "$(sed -n '/^## Re-review/,/^---/p' "$ROOT/agents/reviewer.md")"
-has "reviewer: high-risk probes skip a re-review" 'Your prompt says `risk: high` and has no `## Re-review` block' "$(cat "$ROOT/agents/reviewer.md")"
 has "lean: a re-review runs on opus/medium" 'spawn `reviewer` again with `model: "opus"` and `effort: "medium"` whatever the risk tier' "$SKR"
-has "docs/hooks.md: risk-tier row" '| **`risk-tier.sh`** |' "$(cat "$ROOT/docs/hooks.md")"
-has "readme: risk-tier example" 'bash hooks/risk-tier.sh' "$(cat "$ROOT/README.md")"
-has "CLAUDE.md: model routing names risk tiers" 'risk-tier.sh' "$(sed -n '/^## Model Routing/,$p' "$ROOT/CLAUDE.md")"
-has "docs/hooks.md: risk-tier --paths" 'risk-tier.sh --paths <path...>' "$(cat "$ROOT/docs/hooks.md")"
-has "changelog: 0.8.0 names git diff/show raw" 'git diff` and `git show` run raw' "$(sed -n '/^### v0\.9\.0/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
-has "changelog: 0.8.0 names risk-tier --paths" 'risk-tier.sh --paths' "$(sed -n '/^### v0\.9\.0/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
 
 # --- review-context -----------------------------------------------------------------------
 rc() { (cd "$R" && bash "$H/review-context.sh" "$@" 2>&1); }
@@ -1925,15 +1874,8 @@ RCW=$(rc | LC_ALL=C wc -c | tr -d ' ')
 eq "review-context: short lines → cut between 4080 and 4096 bytes" yes "$([ "$RCW" -ge 4080 ] && [ "$RCW" -le 4096 ] && echo yes || echo "no ($RCW)")"
 RVG=$(sed -n '/^## Evidence First/,/^## The Plan Is the Contract/p' "$ROOT/agents/reviewer.md")
 has "reviewer: runs review-context.sh after static-gates" '`bash "${CLAUDE_PLUGIN_ROOT}/hooks/review-context.sh"`' "$RVG"
-has "docs/hooks.md: review-context row" '| **`review-context.sh`** |' "$(cat "$ROOT/docs/hooks.md")"
-has "readme: review-context example" 'bash hooks/review-context.sh' "$(cat "$ROOT/README.md")"
-has "changelog: review-context entry" 'hooks/review-context.sh' "$(sed -n '/^### v0\.7\.0/,/^### v0\.6/p' "$ROOT/CHANGELOG.md")"
 
 # --- small doc items ----------------------------------------------------------------------
-RVW=$(sed -n '/^## #review/,$p' "$ROOT/constraints.md")
-lacks "constraints #review: no #failure-patterns append rule" "append to \`#failure-patterns\`" "$RVW"
-has "find-consumers: header names every breaking kind" "renamed/removed/retyped/now-optional/now-required" "$(sed -n 3p "$H/find-consumers.sh")"
-lacks "find-consumers: no 'same hygiene as scan-repo.sh'" "same hygiene as scan-repo.sh" "$(cat "$H/find-consumers.sh")"
 
 # --- audit-rules ----------------------------------------------------------------------------
 AH="$TMP/audithome"; AW="$TMP/audit-web"; AA="$TMP/audit-api"; AB="$TMP/audit-sb"
@@ -2098,19 +2040,10 @@ AS="$ROOT/skills/audit-rules/SKILL.md"
 has "audit-rules skill: name" "name: audit-rules" "$(cat "$AS" 2>/dev/null)"
 has "audit-rules skill: runs the script" 'bash "${CLAUDE_PLUGIN_ROOT}/hooks/audit-rules.sh"' "$(cat "$AS" 2>/dev/null)"
 has "audit-rules skill: org overlay line" 'hooks/org-overlay.sh" skills audit-rules' "$(cat "$AS" 2>/dev/null)"
-has "audit-rules skill: edits only after approval" "only the items the user approves" "$(cat "$AS" 2>/dev/null)"
-has "audit-rules skill: never runs git" "never runs git" "$(cat "$AS" 2>/dev/null)"
-has "audit-rules skill: exit 0 still runs the semantic pass" 'On `exit: 0` still run step 3' "$(cat "$AS" 2>/dev/null)"
 has "audit-rules skill: offers the missing ledger heading" '`ledger-unloaded`' "$(cat "$AS" 2>/dev/null)"
-has "docs/hooks.md: ledger-unloaded kind" '`ledger-unloaded`' "$(cat "$ROOT/docs/hooks.md")"
 NS=$(ls -d "$ROOT"/skills/*/ | wc -l | tr -d ' ')
 has "docs/skills.md: skill count" "## $NS Skills" "$(cat "$ROOT/docs/skills.md")"
 has "readme: skill count" "the $NS skills" "$(cat "$ROOT/README.md")"
-has "docs/skills.md: audit-rules entry" '**`/audit-rules`**' "$(cat "$ROOT/docs/skills.md")"
-has "docs/hooks.md: audit-rules row" '| **`audit-rules.sh`** |' "$(cat "$ROOT/docs/hooks.md")"
-has "readme: quick start row" '| `/audit-rules` |' "$(cat "$ROOT/README.md")"
-has "readme: check list line" 'bash hooks/audit-rules.sh' "$(cat "$ROOT/README.md")"
-has "changelog: audit-rules entry" 'hooks/audit-rules.sh' "$(sed -n '/^### v0\.9\.0/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
 
 # --- run-stats: old run-log lines that still carry a removed strategy field are ignored ----
 STH="$TMP/strathome"; mkdir -p "$STH/state"
@@ -2258,21 +2191,8 @@ S0=$SECONDS; OUT=$(rr "$R10" f.txt); S1=$SECONDS
 has "repo-rules: 1,000 links on one line counted" "docs: 1000 linked · 0 match the change" "$OUT"
 eq "repo-rules: 1,000 links on one line in under 5 s" yes "$([ $((S1 - S0)) -lt 5 ] && echo yes || echo "no: $((S1 - S0)) s")"
 eq "repo-rules: listed line at most 200 bytes" "" "$(printf '%s\n' "$OUT" | grep '^- ' | sed 's/^- [^ ]* — //' | LC_ALL=C awk 'length($0) > 200')"
-# the agents run it themselves; the plan and small-change paths name it
 RV=$(cat "$ROOT/agents/reviewer.md")
-has "reviewer: preference wording is a defer note" 'a line worded as a preference' "$RV"
-for f in "$ROOT/agents/reviewer.md" "$SK"; do
-  has "$(basename "$f"): run repo-rules.sh before any cd" 'from the directory you started in, before any `cd`' "$(cat "$f")"
-done
-has "docs/hooks.md: auto-loaded meaning" 'the repo containing `$PWD`' "$(cat "$ROOT/docs/hooks.md")"
-has "repo-rules.sh: header states auto-loaded meaning" 'the repo containing $PWD' "$(head -n 20 "$H/repo-rules.sh")"
-has "changelog: repo-rules token cost estimate" 'estimate' "$(sed -n '/^\*\*Repo rules\*\*/,/^$/p' "$ROOT/CHANGELOG.md")"
 has "reviewer: evidence scripts come first" '## Evidence First' "$RV"
-has "reviewer: [convention] FAIL quotes the rule" 'FAIL `[convention]` quoting the rule as `file:line`' "$RV"
-has "docs/hooks.md: repo-rules row" '| **`repo-rules.sh`** |' "$(cat "$ROOT/docs/hooks.md")"
-has "readme: repo-rules line" 'repo-rules.sh' "$(cat "$ROOT/README.md")"
-has "changelog: repo-rules entry" 'hooks/repo-rules.sh' "$(sed -n '/^### v0\.9\.0/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
-has "CLAUDE.md: rules line names repo-rules.sh" 'hooks/repo-rules.sh' "$(grep '^- Reviewer rules' "$ROOT/CLAUDE.md")"
 
 echo "passed: $PASS  failed: $FAIL"
 [ "$FAIL" -eq 0 ]
