@@ -1,13 +1,13 @@
 ---
 name: search-knowledge
-description: Return ≤3 compact bullets per source from ~/.review-harness/knowledge (knowledge/<org>/*.md for the active repo, knowledge/index.md, ~/.review-harness/wisdom) for a query — never full files. Auto-called by review-harness before planning; also "is anything recorded about this?" (any language).
+description: Return ≤3 compact bullets per source from ~/.review-harness/knowledge (knowledge/<org>/*.md for the active repo, knowledge/index.md, ~/.review-harness/wisdom) for a query — never full files. Called on demand: by the user ("is anything recorded about this?", any language), or by a /review-harness session when its injected knowledge line says there is content and the request touches a recorded area.
 argument-hint: "<query>"
 allowed-tools: Bash(bash ${CLAUDE_PLUGIN_ROOT}/hooks/*)
 ---
 
 # Skill: search-knowledge
 
-**Trigger**: `/search-knowledge <query>` or auto-called by `review-harness`
+**Trigger**: `/search-knowledge <query>`, by the user or by a `/review-harness` session when the request touches a recorded area
 
 ## Injected Context (at load)
 
