@@ -90,15 +90,13 @@ This harness started heavy, on purpose: a planner template, a `developer` agent,
 |---|---|
 | `reviewer` | The quality gate before Claude commits. Judges the change against the card, the rules and three evidence scripts, records its own verdict, re-reviews only the fixes after a `patch` FAIL. `fable`/`high` with probes for a high-risk first review, `opus`/`medium` otherwise and for every re-review. Never edits code. |
 
-**9 skills**
+**7 skills**
 
 | Group | Skill | Job |
 |---|---|---|
 | Work | `/review-harness` | The whole flow above, for a feature, bug fix, refactor or review |
 | | `/code-review` | PASS / FAIL review of the current changes, before a push or PR |
 | Git | `/git-commit` | Checks the gate, stages only the intended files, writes a Conventional Commit; never pushes |
-| | `/git-branch` | Proposes a branch name and the command, from the base you choose |
-| | `/git-pr` | Writes the PR title, body, `gh pr create` command and compare URL |
 | Knowledge | `/register-repo` | Scans a repo and adds it to your registry (stack, layout, test and check commands) after you confirm |
 | | `/search-knowledge` | Up to 3 bullets per source from your recorded knowledge |
 | | `/save-knowledge` | Records a lesson or decision, as the command or check to run next time |
@@ -210,8 +208,6 @@ Open Claude Code in your project directory:
 |---|---|
 | `/review-harness connect the payment API to the checkout screen` | Add a feature (UI included): approve the change card → implement → test → review → commit |
 | `/code-review` | Review the current changes as PASS / FAIL |
-| `/git-branch` | Suggest a branch name and the `git checkout -b` command (you run it) |
-| `/git-pr` | Write the PR title, body and `gh pr create` command (you run it) |
 | `/rtk-toggle` | Change the output-compression mode for the plugin's internal commands |
 
 Requests can be written in any language. Output compression: rtk is on by default (`standard`) when the `rtk` binary is installed, otherwise off, with no question; `/rtk-toggle` changes it.
@@ -297,7 +293,7 @@ If a run is interrupted, the next `/review-harness` asks whether to resume it or
 
 ## More documentation
 
-- [docs/skills.md](docs/skills.md) — the 9 skills, the `/review-harness` flow, `/git-pr` output, agents
+- [docs/skills.md](docs/skills.md) — the 7 skills, the `/review-harness` flow, agents
 - [docs/hooks.md](docs/hooks.md) — the 22 hook scripts, git policy, config-file protection and how to remove it, constraints, RTK, overlay and knowledge layout
 - [CHANGELOG.md](CHANGELOG.md) — version history
 - [docs/harness-diet.md](docs/harness-diet.md) — the diet log: what was removed, why, and the numbers before and after
