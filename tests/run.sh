@@ -1607,6 +1607,9 @@ for w in session permissions roles ACLs rbac authorization oauth OAuth2 password
 done
 rtin "an ARIA role attribute is not auth" low src/a.tsx '<div role="dialog" />'
 rtin "getByRole( is not auth" low src/a.test.tsx 'screen.getByRole("button")'
+rtin "a data-*-role attribute name is not auth" low src/a.test.tsx "expect(tag).toHaveAttribute('data-event-role', 'secondary')"
+rtin "a data-role selector is not auth" low src/a.css '.tag[data-role] { color: red; }'
+rtin "a role value next to a data attribute is still auth" high src/a.ts "el.setAttribute('data-x', user.role)"
 rtin "a role check is auth" high src/a.ts 'if (user.role !== "admin") deny()'
 rtin "a role guard path is auth" high src/guards/role.guard.ts
 rtin "payment path" high src/payment/api.ts
