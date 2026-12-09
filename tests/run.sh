@@ -595,6 +595,30 @@ has "tests run: a package directory's own test command, with CI=1 and no stdin" 
 has "tests run: the repo root finds no command in a package folder" "tests: none recorded" "$(rs tests run)"
 rs abandon >/dev/null
 
+# --- main-session usage: run-transcript.sh + run-state.sh log_run ------------------------
+MH="$TMP/mainhome"; R="$TMP/mainrepo"; new_repo "$R"; MT="$TMP/main-session.jsonl"
+TS_OLD=$(date -u -r 1000 +%Y-%m-%dT%H:%M:%S.000Z 2>/dev/null || date -u -d @1000 +%Y-%m-%dT%H:%M:%S.000Z)
+TS_NEW=$(date -u -r 4000000000 +%Y-%m-%dT%H:%M:%S.123Z 2>/dev/null || date -u -d @4000000000 +%Y-%m-%dT%H:%M:%S.123Z)
+{ printf '{"type":"assistant","isSidechain":false,"timestamp":"%s","message":{"id":"m0","usage":{"input_tokens":1000,"output_tokens":1000}}}\n' "$TS_OLD"
+  printf '{"type":"assistant","isSidechain":false,"timestamp":"%s","message":{"id":"m1","model":"claude-x","usage":{"input_tokens":10,"output_tokens":5,"cache_read_input_tokens":100,"cache_creation_input_tokens":20}}}\n' "$TS_NEW"
+  printf '{"type":"assistant","isSidechain":false,"timestamp":"%s","message":{"id":"m1","model":"claude-x","usage":{"input_tokens":10,"output_tokens":7,"cache_read_input_tokens":100,"cache_creation_input_tokens":20}}}\n' "$TS_NEW"
+  printf '{"type":"assistant","isSidechain":true,"timestamp":"%s","message":{"id":"m2","usage":{"input_tokens":999,"output_tokens":999}}}\n' "$TS_NEW"
+  echo 'torn {'; } > "$MT"
+rt() { jq -n --arg c "$1" --arg t "$MT" --arg d "$R" '{tool_name:"Bash",tool_input:{command:$c},transcript_path:$t,cwd:$d}' \
+  | REVIEW_HARNESS_HOME="$MH" bash "$H/run-transcript.sh"; }
+MSD=$(REVIEW_HARNESS_HOME="$MH" bash "$H/state-dir.sh" --create "$R")
+eq "run-transcript: another command → nothing, exit 0" "0 absent" "$(rt 'git status'; echo "$? $([ -f "$MSD/transcripts.txt" ] && echo present || echo absent)")"
+eq "run-transcript: prints nothing" "" "$(rt 'bash "/p/hooks/run-state.sh" start change')"
+eq "run-transcript: start records the transcript once" 1 "$(rt 'bash /p/hooks/run-state.sh tests run'; grep -c . "$MSD/transcripts.txt")"
+(cd "$R" && REVIEW_HARNESS_HOME="$MH" bash "$H/run-state.sh" start change >/dev/null && REVIEW_HARNESS_HOME="$MH" bash "$H/run-state.sh" done >/dev/null)
+eq "run log: main tokens since the start, one per message id, no sidechain" '{"in":10,"out":7,"cr":100,"cw":20,"model":"claude-x"}' \
+  "$(tail -n 1 "$MH/state/runs.jsonl" | jq -c .main)"
+eq "run-state: done deletes the transcript list" absent "$([ -f "$MSD/transcripts.txt" ] && echo present || echo absent)"
+has "run-stats: main-session line" "main session per run: median 137 tokens, 7 output (1 runs with main-session data)" "$(REVIEW_HARNESS_HOME="$MH" bash "$H/run-stats.sh")"
+has "run-stats: whole-run weighted cost" "weighted cost per run (main session + subagents): median 80 input-equivalent tokens" "$(REVIEW_HARNESS_HOME="$MH" bash "$H/run-stats.sh")"
+eq "hooks.json: run-transcript on Bash" 1 "$(jq '[.hooks.PreToolUse[] | select(.matcher == "Bash") | .hooks[].command | select(test("hooks/run-transcript.sh"))] | length' "$H/hooks.json")"
+has "lean: the expected time goes under the approval question" 'hooks/run-stats.sh" --estimate <change|bugfix>' "$(cat "$SK")"
+
 # --- verification: test results in the commit gate --------------------------------------
 R="$TMP/testsgate"; new_repo "$R"; pkg_test "$R" "exit 0"
 chk() { (cd "$R" && bash "$H/run-state.sh" check "$@" 2>&1); }
@@ -852,10 +876,11 @@ runs with a reviewer FAIL: 40% (2/5)
 FAIL categories: untagged 3, goal 2, scope 1
 override rate: 20% (1/5)
 limit reached: 1
+wall time per run: median 17 min (start to done, waiting for your answers included)
 by workflow:
-  bugfix: runs 1 · attempts before PASS - · FAIL 100% (1/1) · override 100% (1/1) · limit 1 · FAIL categories untagged 3
-  feature: runs 3 · attempts before PASS 1 · FAIL 33% (1/3) · override 0% (0/3) · limit 0 · FAIL categories goal 2, scope 1
-  small-change: runs 1 · attempts before PASS 0 · FAIL 0% (0/1) · override 0% (0/1) · limit 0 · FAIL categories -" "$(st)"
+  bugfix: runs 1 · attempts before PASS - · FAIL 100% (1/1) · override 100% (1/1) · limit 1 · FAIL categories untagged 3 · median wall 17 min
+  feature: runs 3 · attempts before PASS 1 · FAIL 33% (1/3) · override 0% (0/3) · limit 0 · FAIL categories goal 2, scope 1 · median wall 17 min
+  small-change: runs 1 · attempts before PASS 0 · FAIL 0% (0/1) · override 0% (0/1) · limit 0 · FAIL categories - · median wall 17 min" "$(st)"
 has "run-stats: --repo by work-tree name, not a longer name sharing the prefix" "runs: 3 (repo: web, since: all)" "$(st --repo web)"
 has "run-stats: --repo by full id" "runs: 2 (repo: web-api-bbbbbbbbbbbb" "$(st --repo web-api-bbbbbbbbbbbb)"
 has "run-stats: --since keeps recent runs only" "runs: 1 (repo: all, since: 7d)" "$(st --since 7)"
@@ -1789,8 +1814,8 @@ has "docs/hooks.md: risk-tier row" '| **`risk-tier.sh`** |' "$(cat "$ROOT/docs/h
 has "readme: risk-tier example" 'bash hooks/risk-tier.sh' "$(cat "$ROOT/README.md")"
 has "CLAUDE.md: model routing names risk tiers" 'risk-tier.sh' "$(sed -n '/^## Model Routing/,$p' "$ROOT/CLAUDE.md")"
 has "docs/hooks.md: risk-tier --paths" 'risk-tier.sh --paths <path...>' "$(cat "$ROOT/docs/hooks.md")"
-has "changelog: 0.8.0 names git diff/show raw" 'git diff` and `git show` run raw' "$(sed -n '/^### v0\.8\.0/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
-has "changelog: 0.8.0 names risk-tier --paths" 'risk-tier.sh --paths' "$(sed -n '/^### v0\.8\.0/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
+has "changelog: 0.8.0 names git diff/show raw" 'git diff` and `git show` run raw' "$(sed -n '/^### v0\.9\.0/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
+has "changelog: 0.8.0 names risk-tier --paths" 'risk-tier.sh --paths' "$(sed -n '/^### v0\.9\.0/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
 
 # --- review-context -----------------------------------------------------------------------
 rc() { (cd "$R" && bash "$H/review-context.sh" "$@" 2>&1); }
@@ -2083,7 +2108,7 @@ has "docs/skills.md: audit-rules entry" '**`/audit-rules`**' "$(cat "$ROOT/docs/
 has "docs/hooks.md: audit-rules row" '| **`audit-rules.sh`** |' "$(cat "$ROOT/docs/hooks.md")"
 has "readme: quick start row" '| `/audit-rules` |' "$(cat "$ROOT/README.md")"
 has "readme: check list line" 'bash hooks/audit-rules.sh' "$(cat "$ROOT/README.md")"
-has "changelog: audit-rules entry" 'hooks/audit-rules.sh' "$(sed -n '/^### v0\.8\.0/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
+has "changelog: audit-rules entry" 'hooks/audit-rules.sh' "$(sed -n '/^### v0\.9\.0/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
 
 # --- run-stats: old run-log lines that still carry a removed strategy field are ignored ----
 STH="$TMP/strathome"; mkdir -p "$STH/state"
@@ -2243,7 +2268,7 @@ has "reviewer: evidence scripts come first" '## Evidence First' "$RV"
 has "reviewer: [convention] FAIL quotes the rule" 'FAIL `[convention]` quoting the rule as `file:line`' "$RV"
 has "docs/hooks.md: repo-rules row" '| **`repo-rules.sh`** |' "$(cat "$ROOT/docs/hooks.md")"
 has "readme: repo-rules line" 'repo-rules.sh' "$(cat "$ROOT/README.md")"
-has "changelog: repo-rules entry" 'hooks/repo-rules.sh' "$(sed -n '/^### v0\.8\.0/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
+has "changelog: repo-rules entry" 'hooks/repo-rules.sh' "$(sed -n '/^### v0\.9\.0/,/^### v0\.7\.0/p' "$ROOT/CHANGELOG.md")"
 has "CLAUDE.md: rules line names repo-rules.sh" 'hooks/repo-rules.sh' "$(grep '^- Reviewer rules' "$ROOT/CLAUDE.md")"
 
 echo "passed: $PASS  failed: $FAIL"

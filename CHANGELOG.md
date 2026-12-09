@@ -2,6 +2,12 @@
 
 This plugin is a rebuild that carries over the Harness Engineering principles of the earlier `front-agent` (a generic React/Next plugin).
 
+### v0.9.0 (2026-12-09) — measure the lean flow
+
+- **Main-session tokens**: new `hooks/run-transcript.sh` (PreToolUse on Bash, silent, never blocks) remembers the session transcript when Claude runs `run-state.sh start|resume|tests|done|abandon`; `done` / `abandon` sum its tokens since the run started (one usage per message id, subagent lines skipped) into the run log as `main`. Since the lean flow the session does most of the work, so subagent-only figures had become a small part of the cost
+- `run-stats.sh`: wall time per run (overall and per workflow), main-session tokens per run, and the whole run's weighted cost (main session + reviewer)
+- **Expected time is back** under the change card's approval question (`run-stats.sh --estimate <change|bugfix>`). It counts only lean-flow runs and prints nothing below 5 finished runs
+
 ### v0.8.0 (2026-12-09) — lean flow (breaking)
 
 **Diet step 4: lean flow — one rule block, one agent, tests the plugin runs itself**

@@ -260,12 +260,13 @@ The output covers:
 - the number of runs and the **first-review PASS rate** (runs whose first verdict was PASS);
 - retries before PASS, the share of runs with a FAIL, and FAIL categories;
 - the override rate and how many runs hit the limit;
-- median tokens and active minutes per run, and each agent's share of tokens;
-- median weighted cost per run in input-equivalent tokens (cache read x0.1, cache write x1.25, output x5), since the raw total is mostly cheap cache reads. These come from the `SubagentStart`/`SubagentStop` hook and cover subagents only; they start with the first session opened after installing or updating.
+- **wall time** per run (start to done, waiting for your answers included), overall and per workflow;
+- **main-session tokens** per run: the session's own usage since the run started, read from its transcript (`run-transcript.sh` remembers which one) — this is where most of the work happens since the lean flow;
+- the reviewer's tokens and active minutes, and the **whole run's weighted cost** (main session + reviewer) in input-equivalent tokens (cache read x0.1, cache write x1.25, output x5), since the raw total is mostly cheap cache reads. Both start with the first session opened after installing or updating.
 
 Use it to check whether a rule change, a profile or an overlay actually helps.
 
-`run-stats.sh --estimate <workflow>` prints the median and the middle half of the wall time of finished runs of that workflow (this repo's when it has 5 or more, all repos' otherwise); nothing with fewer than 5 runs.
+**Expected time at approval.** Under the change card's approval question the session shows `run-stats.sh --estimate <change|bugfix>`: the median and the middle half of the wall time of finished runs of that kind (this repo's when it has 5 or more, all repos' otherwise). With fewer than 5 it shows nothing rather than a guess; runs of the old flow (`feature`, `small-change`) never count.
 
 ## Where state is stored
 
@@ -298,7 +299,7 @@ If a run is interrupted, the next `/review-harness` asks whether to resume it or
 ## More documentation
 
 - [docs/skills.md](docs/skills.md) — the 10 skills, the `/review-harness` flow, `/git-pr` output, agents
-- [docs/hooks.md](docs/hooks.md) — the 22 hook scripts, git policy, config-file protection and how to remove it, constraints, RTK, overlay and knowledge layout
+- [docs/hooks.md](docs/hooks.md) — the 23 hook scripts, git policy, config-file protection and how to remove it, constraints, RTK, overlay and knowledge layout
 - [CHANGELOG.md](CHANGELOG.md) — version history
 - [docs/harness-diet.md](docs/harness-diet.md) — the diet log: what was removed, why, and the numbers before and after
 - [skills/review-harness/SKILL.md](skills/review-harness/SKILL.md) — the workflow definition used at runtime; the parts one path needs (plan template, bugfix, retry loop, …) sit in sibling `skills/review-harness/*.md` files it reads only on that path

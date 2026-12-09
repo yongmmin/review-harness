@@ -46,7 +46,8 @@ STALE_SECONDS="${REVIEW_HARNESS_RUN_STALE_SECONDS:-86400}"
 command -v jq >/dev/null 2>&1 || { echo "run-state: jq is required" >&2; exit 3; }
 STATE_DIR=$(bash "$HERE/state-dir.sh" "$PWD") || exit 3
 FILE="$STATE_DIR/run-state.json"
-AGENTS="$STATE_DIR/agents.jsonl"   # per-agent usage of the active run; never in $FILE, see agent-start
+AGENTS="$STATE_DIR/agents.jsonl"
+TRANSCRIPTS="$STATE_DIR/transcripts.txt"   # main-session transcripts of the active run (run-transcript.sh)   # per-agent usage of the active run; never in $FILE, see agent-start
 
 now() { date +%s; }
 st() { { [ -f "$FILE" ] && jq -er '.status' "$FILE" 2>/dev/null; } || echo none; }
@@ -108,6 +109,25 @@ agents_json() {
 
 # log_run <done|abandoned> — append this run's summary to <state root>/runs.jsonl. One short line in a single
 # O_APPEND write, so concurrent runs never interleave; a failed write warns and never changes the exit code.
+# Main-session tokens since the run started: one usage per message.id over every transcript run-transcript.sh
+# listed for this run (a resumed run may span sessions); subagent lines (isSidechain) are left to agents.jsonl.
+main_usage() {
+  local files=() f
+  [ -r "$TRANSCRIPTS" ] || { echo null; return; }
+  while IFS= read -r f; do [ -r "$f" ] && files+=("$f"); done < "$TRANSCRIPTS"
+  [ ${#files[@]} -gt 0 ] || { echo null; return; }
+  jq -Rnc --argjson since "$(get '.started_at // 0')" '[inputs | fromjson? | objects
+      | select(.type == "assistant" and (.isSidechain != true))
+      | select(((.timestamp // "") | sub("\\.[0-9]+Z$"; "Z") | try fromdateiso8601 catch 0) >= $since)
+      | .message | objects | select(.id != null)] as $m
+    | if $m == [] then null else
+      (reduce $m[] as $x ({}; .[$x.id] = ($x.usage // {})) | [.[]]) as $u
+      | {in: ($u | map(.input_tokens // 0) | add // 0), out: ($u | map(.output_tokens // 0) | add // 0),
+         cr: ($u | map(.cache_read_input_tokens // 0) | add // 0), cw: ($u | map(.cache_creation_input_tokens // 0) | add // 0)}
+      + ([$m[] | .model | strings | select(. != "<synthetic>")] | if . == [] then {} else {model: last} end) end' \
+    "${files[@]}" 2>/dev/null || echo null
+}
+
 log_run() {
   local root base files=""
   root=$(git rev-parse --show-toplevel 2>/dev/null); base=$(get '.base // ""')
@@ -115,12 +135,13 @@ log_run() {
     files=$({ git -C "$root" diff --name-only "$base" --; git -C "$root" ls-files -o --exclude-standard; } 2>/dev/null | sort -u | grep -c .)
   fi
   jq -c --arg end "$1" --arg repo "$(basename "$STATE_DIR")" --arg files "$files" --argjson now "$(now)" \
-    --argjson ag "$(agents_json)" '
+    --argjson ag "$(agents_json)" --argjson main "$(main_usage)" '
     {repo: $repo, workflow, started_at, ended_at: $now, duration_s: ($now - .started_at), attempts,
      verdicts: [(.verdicts // [])[] | if type == "string" then {v: .} else . end],
      tests: .tests.status, override: .override.reason,
      end: (if .attempts >= .max_attempts then "limit" else $end end)}
     + (if $files == "" then {} else {files_changed: ($files | tonumber)} end)
+    + (if $main == null then {} else {main: $main} end)
     + ([$ag[]] | if . == [] then {} else
         {agents: (group_by(.type) | map({type: .[0].type, n: length, s: (map(.s) | add), in: (map(.in) | add),
                   out: (map(.out) | add), cr: (map(.cr) | add), cw: (map(.cw) | add), tools: (map(.tools) | add)})),
@@ -268,7 +289,7 @@ case "${1:-}" in
     [ -f "$FILE" ] || { echo "run-state: none"; exit 0; }
     [ "$1" = done ] && new=done || new=abandoned
     [ "$(st)" = active ] && log_run "$new"
-    rm -rf "$AGENTS" "$STATE_DIR/agents.json" "$STATE_DIR/agents.json.lock"
+    rm -rf "$AGENTS" "$STATE_DIR/agents.json" "$STATE_DIR/agents.json.lock" "$TRANSCRIPTS"
     update --arg s "$new" '.status = $s' && echo "run-state: $new"
     ;;
   resume)
