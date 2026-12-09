@@ -4,8 +4,9 @@
 # relative to $PWD; a path that does not exist yet is resolved through its nearest existing ancestor.
 # No arguments: the cwd repo's change (git diff HEAD + untracked; a repo without commits: ls-files + untracked).
 # Per repo:  repo: <toplevel>
-#            rules: <file> (<bytes> B)[ · auto-loaded]   (CLAUDE.md, .claude/CLAUDE.md, AGENTS.md, .claude/rules/*.md,
-#                                                        and a CLAUDE.md between the root and a changed path) | rules: none
+#            rules: <file> (<bytes> B)[ · auto-loaded]   (CLAUDE.md, .claude/CLAUDE.md, AGENTS.md, REVIEW.md,
+#                                                        .claude/rules/*.md, and a CLAUDE.md between the root and a
+#                                                        changed path) | rules: none
 #            docs: N linked · M match the change
 #            - match <doc> — <rule line> (every one)   then   - <doc> — <rule line> (at most 30, then +N more)
 # auto-loaded = a root CLAUDE.md, .claude/CLAUDE.md or .claude/rules/*.md of the repo containing $PWD, which Claude Code
@@ -71,6 +72,8 @@ while IFS= read -r top; do
   [ -f "$top/CLAUDE.md" ] && addrule "$top/CLAUDE.md" "$auto"
   [ -f "$top/.claude/CLAUDE.md" ] && addrule "$top/.claude/CLAUDE.md" "$auto"
   [ -f "$top/AGENTS.md" ] && addrule "$top/AGENTS.md" ""
+  # a root REVIEW.md: the review rules a CI review may also apply, so a local review judges by the same ones
+  [ -f "$top/REVIEW.md" ] && addrule "$top/REVIEW.md" ""
   for f in "$top"/.claude/rules/*.md; do [ -f "$f" ] && addrule "$f" "$auto"; done
   # a CLAUDE.md in each folder between the root and a changed path (the path itself when it is a folder): each folder
   # once (awk stops at a seen prefix); .claude is skipped, its CLAUDE.md is a root rule file

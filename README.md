@@ -22,9 +22,11 @@
 | 🧾 **A change card before any code** | Why, what changes, what stays the same, what was assumed, and how "done" is checked. You approve it as its own question. |
 | 🧪 **Tests the plugin runs itself** | `run-state.sh tests run` runs your test command and records pass or fail from the exit code. Claude cannot claim a pass. |
 | 🔍 **One independent reviewer** | A separate agent judges the change against the card, your team's rules and executed evidence, and records PASS or FAIL. Risky changes (auth, payment, migrations, CI…) get the stronger model and executable probes. |
-| 🔒 **A commit gate that is a hook, not a promise** | `git commit` is refused until a test pass and a reviewer PASS both match the current files. Change one line after the review and it is reviewed again. |
-| 🧠 **Your team's knowledge in every change** | Stack profiles, your organisation's rules, each repo's own `CLAUDE.md` / rules and a ledger of past review failures are loaded before the first edit and given to the reviewer. |
+| 🔒 **A commit gate that is a hook, not a promise** | `git commit` is refused until a test pass and a reviewer PASS both match the current files. Change one line after the review and it is reviewed again. It sees Claude's commits only: a `git commit` you type in a terminal is not checked. |
+| 🧠 **Your team's knowledge in every change** | Stack profiles, your organisation's rules, each repo's own `CLAUDE.md` / rules / `REVIEW.md` and a ledger of past review failures are loaded before the first edit and given to the reviewer. |
 | 🙋 **You keep the decisions** | It asks before guessing, never pushes, never opens a PR, and writes the branch / PR commands for you to run. |
+
+**Where it fits.** This is a pre-flight for the work Claude does in your session, not an enforcement layer: anyone can still commit and push without it. If your team needs a rule to hold for every change, keep it in CI (required checks, a review on each pull request, branch protection). A root `REVIEW.md` is read by the local review too, so rules your CI review applies are caught before the push.
 
 ```mermaid
 flowchart TD
@@ -86,7 +88,7 @@ This harness started heavy, on purpose: a planner template, a `developer` agent,
 
 | Agent | Job |
 |---|---|
-| `reviewer` | The only quality gate before a commit. Judges the change against the card, the rules and three evidence scripts, records its own verdict, re-reviews only the fixes after a `patch` FAIL. `fable`/`high` with probes for a high-risk first review, `opus`/`medium` otherwise and for every re-review. Never edits code. |
+| `reviewer` | The quality gate before Claude commits. Judges the change against the card, the rules and three evidence scripts, records its own verdict, re-reviews only the fixes after a `patch` FAIL. `fable`/`high` with probes for a high-risk first review, `opus`/`medium` otherwise and for every re-review. Never edits code. |
 
 **10 skills**
 
@@ -237,7 +239,7 @@ Review     reviewer → verdict
 
 | Agent | Role | model | effort |
 |---|---|---|---|
-| reviewer | Reviews the change against the card, the rules and executed evidence. The single quality gate before commit | `fable` | high |
+| reviewer | Reviews the change against the card, the rules and executed evidence. The quality gate before Claude commits | `fable` | high |
 
 Before each review, `hooks/risk-tier.sh` scores the change `low`, `normal` or `high`. `low` and `normal` are reviewed with `opus` at `medium` effort; `high` (auth, payment, migrations, concurrency, parsers, hooks/CI/gates) keeps `fable` at `high` effort and makes the reviewer write and run at least 2 executable probes in a temp dir. The number of changed files alone never makes a change `high`. A re-review after a `patch` FAIL always runs on `opus` at `medium` effort, with probes optional.
 

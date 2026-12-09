@@ -2,6 +2,11 @@
 
 This plugin is a rebuild that carries over the Harness Engineering principles of the earlier `front-agent` (a generic React/Next plugin).
 
+### v0.9.2 (2026-12-09) — REVIEW.md, and what the gate is not
+
+- `hooks/repo-rules.sh` lists a root `REVIEW.md` as a rule file (never auto-loaded), so the session and the reviewer read the review rules a CI review may also apply
+- README: the commit gate sees Claude's commits only; the plugin is a pre-flight for the session, and rules that must hold for every change belong in CI
+
 ### v0.9.1 (2026-12-09) — a lighter reviewer
 
 **Diet step 5: the file count no longer picks the expensive review, and re-reviews run on `opus` / `medium`**

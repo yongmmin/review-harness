@@ -2145,7 +2145,7 @@ MD
 printf 'API calls: [api](../../docs/api.md) go through `src/api/client.ts`.\n' > "$R1/.claude/rules/a.md"
 printf '# b\n' > "$R1/.claude/rules/b.md"
 printf 'Feature folder: [feat](../../docs/feature.md)\n' > "$R1/src/feature/CLAUDE.md"
-echo '# be' > "$R2/AGENTS.md"; echo x > "$R2/docs/tools.md"
+echo '# be' > "$R2/AGENTS.md"; echo x > "$R2/docs/tools.md"; echo '# review rules' > "$R2/REVIEW.md"
 printf 'Tools: [tools](docs/tools.md) live in `src/tools/`.\n' > "$R2/CLAUDE.md"
 OUT=$(rr "$R1" src/hooks/queries/useX.ts 'src/render/*' '`src/api/client.ts`, ./src/feature/new/thing.ts' "$R2/src/tools/newtool.ts")
 eq "repo-rules: two repos in one call exit 0" 0 "$(rrx "$R1" src/x.ts "$R2/src/tools/newtool.ts")"
@@ -2155,6 +2155,7 @@ has "repo-rules: .claude/rules sorted and auto-loaded" "rules: $P1/.claude/rules
 has "repo-rules: nested CLAUDE.md on a new path's way, not auto-loaded" "rules: $P1/src/feature/CLAUDE.md ($(sz "$R1/src/feature/CLAUDE.md") B)"$'\n' "$OUT"
 has "repo-rules: the other repo's CLAUDE.md is not auto-loaded" "rules: $P2/CLAUDE.md ($(sz "$R2/CLAUDE.md") B)"$'\n' "$OUT"
 has "repo-rules: AGENTS.md listed, never auto-loaded" "rules: $P2/AGENTS.md ($(sz "$R2/AGENTS.md") B)"$'\n' "$OUT"
+has "repo-rules: root REVIEW.md listed, never auto-loaded" "rules: $P2/REVIEW.md ($(sz "$R2/REVIEW.md") B)"$'\n' "$OUT"
 has "repo-rules: link count, dedup, skips (http, mailto, missing, outside, not .md)" "docs: 5 linked · 3 match the change" "$OUT"
 has "repo-rules: dir token matches a new file under it, blanks collapsed" "- match $P1/docs/data-fetching.md — Data fetching: see [data](docs/data-fetching.md) for \`src/hooks/queries/\` hooks." "$OUT"
 has "repo-rules: ./ and #anchor dropped; glob tail in token and argument" "- match $P1/docs/render.md — " "$OUT"
