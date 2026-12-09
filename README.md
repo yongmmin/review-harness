@@ -28,18 +28,18 @@
 
 ```mermaid
 flowchart LR
-  A["/review-harness request"] --> B{unclear?}
-  B -- "yes" --> Q[ask, max 2 questions] --> C
-  B -- "no" --> C[change card]
-  C --> D{{your approval}}
-  D --> E[tests run<br/>before the edit]
-  E --> F[test first → code<br/>static gates]
-  F --> G[tests run<br/>until it passes]
-  G --> H[reviewer agent]
-  H -- "FAIL (patch)" --> F2[fix] --> G2[tests run] --> H2[re-review the fixes only] --> H
-  H -- "PASS" --> I[[commit gate hook]]
-  I --> J[git commit]
-  J --> K[you: branch / push / PR]
+  A["/review-harness request"] --> B{"unclear?"}
+  B -->|yes| Q["ask, max 2 questions"] --> C
+  B -->|no| C["change card"]
+  C --> D{{"your approval"}}
+  D --> E["tests run before the edit"]
+  E --> F["test first, then code, static gates"]
+  F --> G["tests run until it passes"]
+  G --> H["reviewer agent"]
+  H -->|FAIL, patch| F2["fix"] --> G2["tests run"] --> H2["re-review the fixes only"] --> H
+  H -->|PASS| I[["commit gate hook"]]
+  I --> J["git commit"]
+  J --> K["you: branch, push, PR"]
 ```
 
 The workflow and the gate are stack-neutral. Stack rules live in profiles picked from the files a change touches — `web-frontend` (TypeScript, React, Next.js), `web-api` (NestJS, Express, FastAPI, ORMs, migrations) and `web-common` (both at once); other stacks run on the generic rules, and you can add your own with an overlay. The test step finds JavaScript, Python, Go and Rust test commands, or the `test_cmd` you register for a repo. Organisation-specific knowledge never ships with the plugin: each user keeps it in `~/.review-harness/`.
