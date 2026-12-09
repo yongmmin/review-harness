@@ -68,6 +68,10 @@ This harness started heavy, on purpose: a planner template, a `developer` agent,
 | 2 | Reviewer on `opus`/`medium` unless the change is high risk | 27 of 27 planted bugs still caught |
 | 3 | After a FAIL, re-review only the fixes, not the whole change | 14 of 14 verdicts right (wrong fixes described as fixes still failed) |
 | 4 | **Lean flow**: 11 rules, 1 agent, a change card instead of a plan template | 1330 tests; an independent review found 6 gaps, all fixed |
+| 5 | The file count no longer makes a change high risk; every re-review on `opus`/`medium` | measured: in the first 3 lean runs the reviewer took 57–77% of the time, all on `fable` |
+| 6 | Tests stop pinning the wording of rules and docs | 85 lines removed; every hook and skill now checked for its doc entry |
+| 7 | `/audit-rules` removed | never called in three weeks of sessions |
+| 8 | `/git-branch` and `/git-pr` removed | called 0–1 times; the session ran `git` / `gh` itself when asked |
 
 **Before → after**
 
@@ -79,8 +83,11 @@ This harness started heavy, on purpose: a planner template, a `developer` agent,
 | Subagent calls per change | 3–4, all repeated on a FAIL | **1**, plus a re-review of the fixes |
 | Test pass recorded by | the test agent's report | **the exit code of a run the plugin started** |
 | A run with no test record | gated on the review alone | **blocked** |
+| Skills | 10 | **7** |
+| Reviewer time per run | 17–37 min (first lean runs, all on `fable`) | **0.5–3 min** on `opus` |
+| Time from approval to commit | 30–48 min (first lean runs); 37 min median before the diet | **2–17 min** (4 normal-risk runs) |
 
-**What was kept, and made stricter**: the commit gate, the static gates, a separate reviewer, the 3-FAIL stop. **What was dropped on purpose**: the test baseline, per-task plans for big changes, characterization tests before a refactor, the refactor proposal agent. **Not measured yet**: wall time and outcomes on real tasks under the lean flow — the next entry in the log.
+**What was kept, and made stricter**: the commit gate, the static gates, a separate reviewer, the 3-FAIL stop. **What was dropped on purpose**: the test baseline, per-task plans for big changes, characterization tests before a refactor, the refactor proposal agent. **Measured so far**: the time rows above come from one repo and one person (n is small; see the log). **Not measured yet**: whether the lean flow beats plain Claude Code on outcomes — the side-by-side bench is the next entry.
 
 ## What's inside
 
