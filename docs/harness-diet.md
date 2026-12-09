@@ -158,6 +158,30 @@ the run started) and `run-stats.sh` prints the whole run's weighted cost; that i
 baseline's subagent cost, with the caveat that the baseline never counted its own main session. The expected time
 at approval is back, from lean-flow runs only.
 
+## Step 5 — the file count no longer picks the expensive review; re-reviews on `opus` / `medium` (2026-12-09)
+
+- Why: the first 3 lean-flow runs (one repo, 2026-12-09) took 29.6, 48.3 and 36.1 minutes. The reviewer took 17.0,
+  37.2 and 22.2 of them (57%, 77%, 61%). All 8 reviews were `high` and ran on `fable` / `high` with probes: first
+  reviews 8.8–9.7 minutes, re-reviews 5.3–19.1 minutes (median 8.1). The high reason was `10+ files changed` alone
+  in 2 runs; the third also had a parser word. Counted files include tests and docs, so a change and its tests
+  reached 10 easily. One `normal` review in the same repo that day, on `opus` / `medium`, took 33 seconds.
+- Hypothesis: the file count says how much there is to read, not how risky the change is; the risk words and
+  paths already catch auth, payment, concurrency, parsers, migrations and hooks/CI. A re-review judges listed
+  issues and the lines that fixed them, after the plugin reran the tests, which `opus` / `medium` did right in
+  14 of 14 cells (`bench/README.md` → Run 6).
+- Change: `hooks/risk-tier.sh` drops the `10+ files` rule (and `--paths` its `10+ paths`);
+  `skills/review-harness/SKILL.md` rule 9 spawns every re-review with `opus` / `medium`; `agents/reviewer.md`
+  makes probes optional in a re-review.
+- Check before merge: the test suite. No new bench run: the first-review cases (Run 5, `opus` / `medium`, 27 of
+  27) and the re-review cases (Run 6) already cover the model this step moves to.
+- Lost on purpose: a large change with no risk word gets one `opus` / `medium` review instead of `fable` with
+  probes, and a fix to a high-risk change is checked by the tests and an `opus` read, not by new probes.
+- Confounders: n=3, one repo, one person; 2 of the 3 runs needed two re-reviews, which this step makes cheaper
+  but does not explain (are those FAILs real defects? still candidate 5).
+- After: reviewer share of wall time and wall time per run on the next lean-flow runs, against the 57–77% and
+  29.6–48.3 minutes above.
+- Decision: kept, pending the next runs.
+
 ## Candidates
 
 Largest expected effect first. Each becomes a step entry when its PR opens.

@@ -36,11 +36,11 @@ Beyond the card, FAIL only for a defect you can show: wrong behaviour, a securit
 
 ## Probes
 
-Your prompt says `risk: high`: before the verdict, write and run at least 2 executable probes against the changed behaviour — each a command that would fail if the change were wrong (e.g. run the changed script or function on a crafted input and check its output or exit code). Run them in a `mktemp -d` dir or a throwaway copy of the repo, never in the user's work tree. A probe that shows a defect is a FAIL issue with its category. Report `probes: N run, K failed` as a handoff bullet. No `risk:` line, or `risk: low` / `normal`: probes are optional.
+Your prompt says `risk: high` and has no `## Re-review` block: before the verdict, write and run at least 2 executable probes against the changed behaviour — each a command that would fail if the change were wrong (e.g. run the changed script or function on a crafted input and check its output or exit code). Run them in a `mktemp -d` dir or a throwaway copy of the repo, never in the user's work tree. A probe that shows a defect is a FAIL issue with its category. Report `probes: N run, K failed` as a handoff bullet. No `risk:` line, or `risk: low` / `normal`: probes are optional.
 
 ## Re-review
 
-Your prompt has a `## Re-review` block (the issues of the last FAIL, each followed by a `fix:` line): this is a retry after a patch, and the rest of the change was already reviewed. Run Evidence First step 1 only. For each listed issue, read the code at its `fix:` location and judge whether the issue is gone; one that is not is the same issue again, with its route. Then read the lines each fix changed, and what calls them, for a new defect. Judge nothing else again. A `risk: high` prompt still runs its probes, against the fixes. Verdict, output and record as usual.
+Your prompt has a `## Re-review` block (the issues of the last FAIL, each followed by a `fix:` line): this is a retry after a patch, and the rest of the change was already reviewed. Run Evidence First step 1 only. For each listed issue, read the code at its `fix:` location and judge whether the issue is gone; one that is not is the same issue again, with its route. Then read the lines each fix changed, and what calls them, for a new defect. Judge nothing else again. Probes are optional here, whatever the risk line says: the tests the session reran are the check. Verdict, output and record as usual.
 
 ---
 
@@ -67,7 +67,7 @@ Rules:
 - Tiered format (your prompt or org overlay asks for Critical/Warning/Suggestion): Critical = `patch` (or `replan`) and Critical ≥ 1 is `FAIL`; Warning and Suggestion = `defer` (promote a Warning to Critical if it must be fixed)
 - List every `patch` / `replan` issue; at most 5 `defer` issues. On PASS, `Issues` holds only `defer` issues (omit it when none)
 - `[category]`: `correctness | performance | design | scope | goal | security | contract | ops | state-mgmt | convention`
-- Max 3 handoff bullets, plus `probes:` when your prompt says `risk: high`
+- Max 3 handoff bullets, plus `probes:` when you ran probes
 - Your reply is this block and nothing else: no list of what passed, no list of checks you ran, no probe table, no answer section outside `Issues`. A point your prompt asked you to judge is an issue line (with its route) when it needs action, and is left out when it does not
 
 ## Record the Verdict

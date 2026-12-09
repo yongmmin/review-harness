@@ -2,6 +2,14 @@
 
 This plugin is a rebuild that carries over the Harness Engineering principles of the earlier `front-agent` (a generic React/Next plugin).
 
+### v0.9.1 (2026-12-09) — a lighter reviewer
+
+**Diet step 5: the file count no longer picks the expensive review, and re-reviews run on `opus` / `medium`**
+
+- `hooks/risk-tier.sh`: 10 or more changed files no longer make a change `high` (also with `--paths`). Risk words, migrations and hook/CI/gate paths still do
+- `skills/review-harness/SKILL.md` rule 9 and `agents/reviewer.md` → `## Re-review`: a re-review after a `patch` FAIL is spawned with `model: "opus"` and `effort: "medium"` whatever the tier, and needs no probes
+- Why: in the first 3 lean-flow runs the reviewer took 57–77% of the wall time. All 8 reviews ran as `high` on `fable`, 5–19 minutes each, and the file count was the only high reason in 2 of the 3 runs
+
 ### v0.9.0 (2026-12-09) — measure the lean flow
 
 - **Main-session tokens**: new `hooks/run-transcript.sh` (PreToolUse on Bash, silent, never blocks) remembers the session transcript when Claude runs `run-state.sh start|resume|tests|done|abandon`; `done` / `abandon` sum its tokens since the run started (one usage per message id, subagent lines skipped) into the run log as `main`. Since the lean flow the session does most of the work, so subagent-only figures had become a small part of the cost

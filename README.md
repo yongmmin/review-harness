@@ -86,7 +86,7 @@ This harness started heavy, on purpose: a planner template, a `developer` agent,
 
 | Agent | Job |
 |---|---|
-| `reviewer` | The only quality gate before a commit. Judges the change against the card, the rules and three evidence scripts, records its own verdict, re-reviews only the fixes after a `patch` FAIL. `fable`/`high` with probes for high risk, `opus`/`medium` otherwise. Never edits code. |
+| `reviewer` | The only quality gate before a commit. Judges the change against the card, the rules and three evidence scripts, records its own verdict, re-reviews only the fixes after a `patch` FAIL. `fable`/`high` with probes for a high-risk first review, `opus`/`medium` otherwise and for every re-review. Never edits code. |
 
 **10 skills**
 
@@ -239,7 +239,7 @@ Review     reviewer → verdict
 |---|---|---|---|
 | reviewer | Reviews the change against the card, the rules and executed evidence. The single quality gate before commit | `fable` | high |
 
-Before each review, `hooks/risk-tier.sh` scores the change `low`, `normal` or `high`. `low` and `normal` are reviewed with `opus` at `medium` effort; `high` (auth, payment, migrations, concurrency, parsers, hooks/CI/gates, or 10+ files) keeps `fable` at `high` effort and makes the reviewer write and run at least 2 executable probes in a temp dir.
+Before each review, `hooks/risk-tier.sh` scores the change `low`, `normal` or `high`. `low` and `normal` are reviewed with `opus` at `medium` effort; `high` (auth, payment, migrations, concurrency, parsers, hooks/CI/gates) keeps `fable` at `high` effort and makes the reviewer write and run at least 2 executable probes in a temp dir. The number of changed files alone never makes a change `high`. A re-review after a `patch` FAIL always runs on `opus` at `medium` effort, with probes optional.
 
 ## Rules you need to know
 

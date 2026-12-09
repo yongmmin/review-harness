@@ -1719,8 +1719,8 @@ rtrepo; echo c >> "$R/f.txt"; eq "risk-tier: a tracked edit counts" low "$(rt | 
 rtrepo; for i in 1 2 3 4 5 6 7 8 9; do echo x > "$R/n$i.ts"; done
 eq "risk-tier: 9 files → normal" normal "$(rt | head -n 1)"
 echo x > "$R/n10.ts"; OUT=$(rt)
-eq "risk-tier: 10 files → high" high "$(printf '%s\n' "$OUT" | head -n 1)"
-has "risk-tier: 10 files → reason" "reason: 10 files changed" "$OUT"
+eq "risk-tier: 10 files alone → normal" normal "$(printf '%s\n' "$OUT" | head -n 1)"
+eq "risk-tier: 10 files alone → no file-count reason" 0 "$(printf '%s\n' "$OUT" | grep -c 'files changed')"
 rtrepo; mkdir -p "$R/hooks"; echo x > "$R/hooks/x.sh"; cm hooks; rm "$R/hooks/x.sh"
 eq "risk-tier: a deleted hooks/ file → high" high "$(rt | head -n 1)"
 rtrepo; mkdir -p "$R/src/auth"; printf 'const t = getToken()\n' > "$R/src/auth/a.ts"; printf 'mutex\n' > "$R/src/b.ts"
@@ -1782,8 +1782,7 @@ eq "risk-tier --paths: migration path → high" high "$(rtp db/migrations/001.sq
 eq "risk-tier --paths: hooks/ path → high" high "$(rtp hooks/x.sh | head -n 1)"
 eq "risk-tier --paths: gate file name → high" high "$(rtp src/commit-gate.ts | head -n 1)"
 OUT=$(rtp a b c d e f g h i j)
-eq "risk-tier --paths: 10 paths → high" high "$(printf '%s\n' "$OUT" | head -n 1)"
-has "risk-tier --paths: 10 paths → reason" "reason: 10 files changed" "$OUT"
+eq "risk-tier --paths: 10 paths alone → normal" normal "$(printf '%s\n' "$OUT" | head -n 1)"
 eq "risk-tier --paths: 9 paths → normal" normal "$(rtp a b c d e f g h i | head -n 1)"
 OUT=$(rtp package-lock.json src/a.ts)
 eq "risk-tier --paths: a dependency file → normal" normal "$(printf '%s\n' "$OUT" | head -n 1)"
@@ -1809,7 +1808,10 @@ PR=$(sed -n '/^## Probes/,/^---$/p' "$ROOT/agents/reviewer.md")
 has "reviewer: high risk → at least 2 executed probes" 'at least 2 executable probes' "$PR"
 has "reviewer: probes never in the work tree" "never in the user's work tree" "$PR"
 has "reviewer: probes handoff line" '`probes: N run, K failed`' "$PR"
-has "reviewer: probes line is a 4th handoff bullet" 'plus `probes:` when your prompt says `risk: high`' "$OF"
+has "reviewer: probes line is a 4th handoff bullet" 'plus `probes:` when you ran probes' "$OF"
+has "reviewer: a re-review needs no probes" 'Probes are optional here, whatever the risk line says' "$(sed -n '/^## Re-review/,/^---/p' "$ROOT/agents/reviewer.md")"
+has "reviewer: high-risk probes skip a re-review" 'Your prompt says `risk: high` and has no `## Re-review` block' "$(cat "$ROOT/agents/reviewer.md")"
+has "lean: a re-review runs on opus/medium" 'spawn `reviewer` again with `model: "opus"` and `effort: "medium"` whatever the risk tier' "$SKR"
 has "docs/hooks.md: risk-tier row" '| **`risk-tier.sh`** |' "$(cat "$ROOT/docs/hooks.md")"
 has "readme: risk-tier example" 'bash hooks/risk-tier.sh' "$(cat "$ROOT/README.md")"
 has "CLAUDE.md: model routing names risk tiers" 'risk-tier.sh' "$(sed -n '/^## Model Routing/,$p' "$ROOT/CLAUDE.md")"
