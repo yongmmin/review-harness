@@ -180,7 +180,11 @@ at approval is back, from lean-flow runs only.
   but does not explain (are those FAILs real defects? still candidate 5).
 - After: reviewer share of wall time and wall time per run on the next lean-flow runs, against the 57–77% and
   29.6–48.3 minutes above.
-- Decision: kept, pending the next runs.
+- Measured after (2026-12-09, same repo, split at the merge of PR #57): 4 `normal` runs, reviewer 0.5–3 minutes per
+  run (all on `opus`), approval to commit 2–17 minutes. One more run scored `high` on a false hit (`data-event-role`
+  read as an auth term, fixed in 0.9.5) and spent 14 minutes in a `fable` review, plus 18 minutes waiting on a
+  permission prompt; its re-review took 22 seconds. n is small and one person drove every run.
+- Decision: kept.
 
 ## Step 6 — tests stop pinning the wording of rules and docs (2026-12-09)
 
