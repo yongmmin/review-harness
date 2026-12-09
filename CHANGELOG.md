@@ -2,6 +2,10 @@
 
 This plugin is a rebuild that carries over the Harness Engineering principles of the earlier `front-agent` (a generic React/Next plugin).
 
+### v0.9.3 (2026-12-09) — `/audit-rules` removed
+
+- Diet step 7: `skills/audit-rules/` and `hooks/audit-rules.sh` are removed. No session had called them. Skills 10 → 9, hook scripts 23 → 22
+
 ### v0.9.2 (2026-12-09) — REVIEW.md, and what the gate is not
 
 - `hooks/repo-rules.sh` lists a root `REVIEW.md` as a rule file (never auto-loaded), so the session and the reviewer read the review rules a CI review may also apply
