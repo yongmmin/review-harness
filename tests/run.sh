@@ -1606,8 +1606,8 @@ for w in session permissions roles ACLs rbac authorization oauth OAuth2 password
   rtin "$w on an added line" high src/a.ts "use $w here"
 done
 rtin "an ARIA role attribute is not auth" low src/a.tsx '<div role="dialog" />'
-rtin "getByRole( is not auth" low src/a.test.tsx 'screen.getByRole("button")'
-rtin "a data-*-role attribute name is not auth" low src/a.test.tsx "expect(tag).toHaveAttribute('data-event-role', 'secondary')"
+rtin "getByRole( is not auth" low src/a.tsx 'screen.getByRole("button")'
+rtin "a data-*-role attribute name is not auth" low src/a.tsx "expect(tag).toHaveAttribute('data-event-role', 'secondary')"
 rtin "a data-role selector is not auth" low src/a.css '.tag[data-role] { color: red; }'
 rtin "a role value next to a data attribute is still auth" high src/a.ts "el.setAttribute('data-x', user.role)"
 rtin "a role check is auth" high src/a.ts 'if (user.role !== "admin") deny()'
@@ -1639,7 +1639,11 @@ RTW='Rotate the token, take the lock, end the session.'
 rtin "high words on added doc lines do not count (.md)" low README.md "$RTW"
 for f in notes.txt guide.rst page.mdx; do rtin "high words on added doc lines do not count ($f)" low "$f" "$RTW"; done
 rtin "the same words in a code file → high" high src/a.ts "$RTW"
-rtin "a doc path still counts" high docs/auth.md
+rtin "a doc path is not scanned" low docs/auth.md
+for f in src/auth.test.ts e2e/auth.spec.ts e2e/authServer.ts src/__tests__/session.ts tests/login.py src/Auth/SignIn.stories.tsx; do
+  rtin "a test or story is not scanned, path or lines ($f)" low "$f" "$RTW"
+done
+rtin "a non-test file next to tests is still scanned" high src/Auth/SignIn.tsx
 rtin "a non-doc file under docs/ is word-scanned" high docs/plain.yml "$RTW"
 rtin "code under a docs/ folder is word-scanned" high app/docs/page.tsx 'const t = getToken()'
 rtin "CMakeLists.txt is not a doc" high CMakeLists.txt 'find_package(mutex)'

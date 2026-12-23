@@ -2,6 +2,10 @@
 
 This plugin is a rebuild that carries over the Harness Engineering principles of the earlier `front-agent` (a generic React/Next plugin).
 
+### v0.9.6 (2026-12-23) — docs, tests and stories no longer make a review high risk
+
+- `hooks/risk-tier.sh`: the path and the added lines of a doc, a test (`*.test.*`, `*.spec.*`, `__tests__/`, `test/`, `tests/`, now also `e2e/`) or a story (`*.stories.*`) are no longer scanned for risk words. Before, a doc path such as `features/auth/auth.md`, an e2e spec holding `credentials` or `Auth/SignIn.stories.tsx` made the change `high` and sent it to `fable` with probes. `e2e/` and `*.stories.*` also count toward "docs or tests only" (`low`)
+
 ### v0.9.5 (2026-12-09) — fewer false high-risk reviews
 
 - `hooks/risk-tier.sh`: `data-…-role` attribute names (`data-event-role`, `[data-role]`) are blanked before the word scan, like ARIA `role=`. A UI change that added `data-event-role` was scored `high` as an auth term and reviewed on `fable` with probes

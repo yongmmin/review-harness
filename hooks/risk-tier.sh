@@ -4,17 +4,17 @@
 # per rule that fired. The change is collected as static-gates.sh collects it (lib/collect-change.sh): with base,
 # everything since the merge base of <base> and HEAD plus the working tree; without, staged, unstaged and untracked
 # against HEAD. Changed paths include deleted files; added lines are the diff's `+` lines.
-#   high    any of: a changed path (both sides of a move), or an added line of a file that is neither a doc nor a
-#           dependency file, holds an auth/session, payment, concurrency or parser word; a path under migration(s)/ or
+#   high    any of: a changed path (both sides of a move), or an added line of a file, holds an auth/session, payment,
+#           concurrency or parser word — docs, tests, stories and dependency files excepted, path and lines; a path under migration(s)/ or
 #           ending in .sql; a path under the root hooks/ or .github/workflows/, or a file name holding the word gate(s). The
 #           number of changed files alone never makes a change high
 #   normal  no high rule and a dependency file changed (`reason: dependency change`, also listed under high)
 #   low     no high rule, no dependency file, at least one changed file, and either only docs or tests changed (docs,
-#           images under docs/, *.test.*, *.spec.*, __tests__/, test/, tests/) or at most 2 files with at most 30 added
-#           lines
+#           images under docs/, *.test.*, *.spec.*, __tests__/, test/, tests/, e2e/, *.stories.*) or at most 2 files with at
+#           most 30 added lines
 #   normal  otherwise (an empty change included), with no reason line
-# Docs: *.md, *.mdx, *.rst, *.txt (not requirements*/constraints*.txt or CMakeLists.txt) — their path counts, the
-# words of their lines never do. Dependency files (*.lock, bun.lockb, package-lock.json, pnpm-lock.yaml, go.sum,
+# Docs: *.md, *.mdx, *.rst, *.txt (not requirements*/constraints*.txt or CMakeLists.txt). Docs, tests (as above) and
+# stories (*.stories.*) cannot change what ships, so neither their path nor their lines are scanned for words. Dependency files (*.lock, bun.lockb, package-lock.json, pnpm-lock.yaml, go.sum,
 # requirements*.txt, constraints*.txt): neither their name nor their lines are scanned for words.
 # Before the scan, ARIA role=, data-…-role attribute names, getByRole(, git checkout, sparse-checkout and actions/checkout@ are blanked, and a line is
 # cut to its first 20,000 characters.
@@ -56,6 +56,8 @@ score() { LC_ALL=C awk -v paths="$PATHS" '
   }
   # isdoc / isdep take a lower-case path
   function isdoc(lp) { sub(/.*\//, "", lp); return lp ~ /\.(md|mdx|rst|txt)$/ && lp !~ /^(requirements.*|constraints.*|cmakelists)\.txt$/ }
+  # quiet — a doc, test or story: never scanned for words (lp lower-case)
+  function quiet(lp) { return isdoc(lp) || lp ~ /\.(test|spec|stories)\./ || lp ~ /(^|\/)(__tests__|test|tests|e2e)\// }
   function isdep(lp) {
     sub(/.*\//, "", lp)
     return lp ~ /\.lock$/ || lp ~ /^(bun\.lockb|package-lock\.json|pnpm-lock\.yaml|go\.sum)$/ || lp ~ /^(requirements|constraints).*\.txt$/
@@ -85,15 +87,15 @@ score() { LC_ALL=C awk -v paths="$PATHS" '
   }
   FILENAME == ARGV[1] {
     files++; lp = tolower($0); b = $0; sub(/.*\//, "", b)
-    if (isdep(lp)) dep = "reason: dependency change\n"; else scan($0, $0)
+    if (isdep(lp)) dep = "reason: dependency change\n"; else if (!quiet(lp)) scan($0, $0)
     if (mig == "" && (lp ~ /(^|\/)migrations?\// || lp ~ /\.sql$/)) mig = $0
     if (ctl == "" && (lp ~ /^(hooks|\.github\/workflows)\// || words(b) ~ /(^|[^a-z0-9])gates?([^a-z0-9]|$)/)) ctl = $0
-    if (!(isdoc(lp) || lp ~ /(^|\/)docs\/.*\.(png|jpe?g|gif|svg|webp)$/ || lp ~ /\.(test|spec)\./ || lp ~ /(^|\/)(__tests__|test|tests)\//)) code = 1
+    if (!(quiet(lp) || lp ~ /(^|\/)docs\/.*\.(png|jpe?g|gif|svg|webp)$/)) code = 1
     next
   }
   # Header lines run from `diff ` to the first `@@`, so an added line whose text starts with `++` is never a header.
   /^diff / { hdr = 1; f = ""; skip = 0; next }
-  hdr && /^\+\+\+ / { f = substr($0, 5); sub(/\t$/, "", f); sub(/^b\//, "", f); skip = isdoc(tolower(f)) || isdep(tolower(f)); next }
+  hdr && /^\+\+\+ / { f = substr($0, 5); sub(/\t$/, "", f); sub(/^b\//, "", f); skip = quiet(tolower(f)) || isdep(tolower(f)); next }
   /^@@/ { hdr = 0; next }
   hdr || !/^\+/ { next }
   { added++; if (!skip) scan(substr($0, 2), f) }
