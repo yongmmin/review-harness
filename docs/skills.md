@@ -55,4 +55,4 @@ After the commit the plugin stops. Branch, push and PR are yours: run `git check
 |---|---|
 | **reviewer** | Judges the change against the change card, the repo's own rules and three evidence scripts (static gates, change context, repo rules). The single quality gate before commit; records its verdict with `run-state.sh verdict`. After a `patch`-only FAIL it re-reviews the fixes only |
 
-`model: fable`, `effort: high` in its frontmatter; `/review-harness` and `/code-review` spawn it with `opus` / `medium` unless `risk-tier.sh` says `high`. It receives the `extract-constraints.sh reviewer` output (its `constraints.md` and profile sections, the organisation overlay and the `ledger:` path).
+`model: opus`, `effort: high` in its frontmatter; `/review-harness` and `/code-review` spawn it with `opus` / `medium` unless `risk-tier.sh` says `high`. It receives the `extract-constraints.sh reviewer` output (its `constraints.md` and profile sections, the organisation overlay and the `ledger:` path).

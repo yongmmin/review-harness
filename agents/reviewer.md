@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: Reviews changed code against the change card, the repo's rules and executed evidence. Single quality gate before git-commit. Writes only to append to the failure-pattern ledger and, on high risk, probe files in a temp dir.
-model: fable
+model: opus
 color: red
 effort: high
 tools: Read, Glob, Grep, Bash
