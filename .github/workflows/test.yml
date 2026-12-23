@@ -1,13 +1,13 @@
 name: test
 on:
   push:
+    branches: [main]   # a PR branch is tested by its pull_request run; testing its pushes too ran every job twice
   pull_request:
 jobs:
   hooks:
-    strategy:
-      matrix:
-        os: [ubuntu-latest, macos-latest] # the hooks use date/awk/shasum, which differ between GNU and BSD
-    runs-on: ${{ matrix.os }}
+    # Linux only: the hooks use date/awk/shasum, which differ between GNU and BSD, and the maintainer runs
+    # tests/run.sh on macOS before each PR, so CI covers the side a Mac cannot show
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: bash tests/run.sh

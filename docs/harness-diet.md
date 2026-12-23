@@ -269,6 +269,19 @@ at approval is back, from lean-flow runs only.
   `fable` if one shows up that the old review would plausibly have caught.
 - Decision: kept, pending the measurement.
 
+## Step 11 — CI runs once per PR, on Linux only (2026-12-23)
+
+- Why: every PR ran 4 CI jobs, the same suite twice (its `push` and its `pull_request` run) on Linux and macOS. The
+  macOS job took about 3 minutes against 1 on Linux, and on PRs #64 and #65 one of the two macOS jobs was never
+  picked up by a runner and showed as failed.
+- Change: `.github/workflows/test.yml` runs on `push` to `main` and on `pull_request`, on `ubuntu-latest` alone.
+  4 jobs per PR → 1.
+- Kept: the Linux job. The GNU/BSD differences in `.claude/rules/shell-hooks.md` (bash 4 locale, Linux env size)
+  failed on Linux only, which a Mac cannot show.
+- Lost on purpose: CI on macOS. It repeated the local `tests/run.sh` run the maintainer makes on a Mac before each
+  PR; a PR made without that run is not tested on macOS.
+- Decision: kept.
+
 ## Candidates
 
 Largest expected effect first. Each becomes a step entry when its PR opens.
