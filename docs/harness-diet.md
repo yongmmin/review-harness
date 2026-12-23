@@ -239,6 +239,20 @@ at approval is back, from lean-flow runs only.
 - Lost on purpose: a branch-name prompt with a base picker, and a ready-made compare URL.
 - Decision: kept.
 
+## Step 9 — docs, tests and stories stop picking the expensive review (2026-12-23)
+
+- Why: the first real-repo runs (2026-12-17 to 21, two repos) were reviewed `high` almost every time, on `fable`
+  with probes: 7 verdicts and 37 reviewer minutes in one run, 68 in another. The reasons named an e2e spec, a doc
+  path, Storybook stories and a policy text alongside the auth code itself.
+- Change: `hooks/risk-tier.sh` no longer scans the path or the added lines of a doc, test or story for risk words;
+  `e2e/` joins the test folders. Migration and hook/CI/gate paths are unchanged.
+- Check: the 11 commits of those days rescored, each against its parent. `high` 6 → 5: an e2e-only change that
+  named `credentials` drops to `normal`. The other 5 change auth code (`SignIn.tsx`, `session.ts`, the auth form
+  components) and stay `high`, as they should.
+- What it does not fix: a risk word in plain text of a code file (a privacy-policy constant named `payment`) still
+  counts, and a real auth change still gets the expensive review. That cost is step 10's.
+- Decision: kept.
+
 ## Candidates
 
 Largest expected effect first. Each becomes a step entry when its PR opens.

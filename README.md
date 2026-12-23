@@ -241,7 +241,7 @@ Review     reviewer → verdict
 |---|---|---|---|
 | reviewer | Reviews the change against the card, the rules and executed evidence. The quality gate before Claude commits | `fable` | high |
 
-Before each review, `hooks/risk-tier.sh` scores the change `low`, `normal` or `high`. `low` and `normal` are reviewed with `opus` at `medium` effort; `high` (auth, payment, migrations, concurrency, parsers, hooks/CI/gates) keeps `fable` at `high` effort and makes the reviewer write and run at least 2 executable probes in a temp dir. The number of changed files alone never makes a change `high`. A re-review after a `patch` FAIL always runs on `opus` at `medium` effort, with probes optional.
+Before each review, `hooks/risk-tier.sh` scores the change `low`, `normal` or `high`. `low` and `normal` are reviewed with `opus` at `medium` effort; `high` (auth, payment, migrations, concurrency, parsers, hooks/CI/gates, found in code; docs, tests and stories are not scanned) keeps `fable` at `high` effort and makes the reviewer write and run at least 2 executable probes in a temp dir. The number of changed files alone never makes a change `high`. A re-review after a `patch` FAIL always runs on `opus` at `medium` effort, with probes optional.
 
 ## Rules you need to know
 
