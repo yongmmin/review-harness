@@ -253,6 +253,22 @@ at approval is back, from lean-flow runs only.
   counts, and a real auth change still gets the expensive review. That cost is step 10's.
 - Decision: kept.
 
+## Step 10 — a high-risk review runs on `opus` / `high` instead of `fable` (2026-12-23)
+
+- Why: in the real-repo runs of 2026-12-17 to 21, the `high` reviews that did not fall in step 9 were real auth
+  changes, and each ran on `fable`: 37 and 68 reviewer minutes in two runs. Opus 5.6 came out at half Fable 5.2's
+  price per token ($4 / $20 against $8 / $40 per million).
+- Change: `agents/reviewer.md` frontmatter `model: fable` → `opus`. Effort `high` and the 2 executable probes stay,
+  so the high-risk review still differs from the `medium` one. Nothing else in the routing changes.
+- Check before merge: none new. `bench/README.md` Run 5 had `opus` at `medium` catch 27 of 27 planted bugs, the
+  same as Fable; this step runs `opus` one effort level higher.
+- What the check does not show: those cases are within both models' reach. A defect only Fable would catch on a
+  hard auth change is not measured, and Opus 5.6 itself has not been benched here.
+- After: reviewer minutes per spawn on `high` runs started after this PR's merge, against the 4.7 and 13.7 minutes
+  per spawn of the two runs above, and defects the user finds after a high-risk PASS. Revert the frontmatter to
+  `fable` if one shows up that the old review would plausibly have caught.
+- Decision: kept, pending the measurement.
+
 ## Candidates
 
 Largest expected effect first. Each becomes a step entry when its PR opens.

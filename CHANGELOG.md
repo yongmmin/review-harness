@@ -2,6 +2,10 @@
 
 This plugin is a rebuild that carries over the Harness Engineering principles of the earlier `front-agent` (a generic React/Next plugin).
 
+### v0.9.7 (2026-12-23) — a high-risk review runs on `opus` / `high`, not `fable`
+
+- `agents/reviewer.md`: frontmatter `model: fable` → `opus` (effort stays `high`, probes stay). Every review is now on `opus`: `high` at `high` effort with probes, `low` / `normal` and re-reviews at `medium`. `opus` resolves to Opus 5.6, half Fable 5.2's price per token. Put `fable` back in the frontmatter to restore the old high-risk review
+
 ### v0.9.6 (2026-12-23) — docs, tests and stories no longer make a review high risk
 
 - `hooks/risk-tier.sh`: the path and the added lines of a doc, a test (`*.test.*`, `*.spec.*`, `__tests__/`, `test/`, `tests/`, now also `e2e/`) or a story (`*.stories.*`) are no longer scanned for risk words. Before, a doc path such as `features/auth/auth.md`, an e2e spec holding `credentials` or `Auth/SignIn.stories.tsx` made the change `high` and sent it to `fable` with probes. `e2e/` and `*.stories.*` also count toward "docs or tests only" (`low`)
